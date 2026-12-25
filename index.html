@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>檢體 × 培養基 快速對照系統</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --subtle: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-soft: #e0f2fe;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --off-bg: #f1f5f9;
+      --off-text: #475569;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: system-ui, -apple-system, "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    /* 簡潔頂部導覽列 */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .brand-stats {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--subtle);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab:hover {
+      background: var(--subtle);
+      color: var(--text);
+    }
+
+    .nav-tab.active {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      border-color: #bae6fd;
+    }
+
+    /* 主內容區 */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 16px 64px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .row-between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .row-gap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    /* 輸入與按鈕 */
+    .input, .select, .textarea {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .search-input-lg {
+      flex: 1;
+      min-width: 240px;
+      font-size: 16px;
+      padding: 11px 14px;
+    }
+
+    .textarea {
+      width: 100%;
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .btn:hover { background: var(--subtle); }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-danger {
+      background: #fff;
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    .btn-danger:hover { background: var(--danger-soft); }
+
+    .btn-sm { padding: 5px 10px; font-size: 13px; }
+    .btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+
+    /* Segmented Toggle */
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: #fff;
+      color: var(--primary-hover);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    /* 標籤與狀態 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-confirmed { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-pending { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-inactive { background: var(--off-bg); color: var(--off-text); }
+    .badge-abbr {
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .muted { color: var(--text-muted); font-size: 13px; }
+
+    /* 結果卡片網格 */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 14px;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-card.no-match {
+      border-style: dashed;
+      background: #fafafa;
+    }
+
+    .result-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .result-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .media-pill-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .media-item-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--subtle);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+    }
+
+    .clickable-item {
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .clickable-item:hover {
+      background: #e2e8f0;
+    }
+
+    /* 多項交叉對照晶片 */
+    .chip-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 160px;
+      overflow-y: auto;
+      padding: 8px;
+      background: var(--subtle);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .chip {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chip.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* 雙向列表 */
+    .list-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 10px;
+    }
+
+    .list-item-btn {
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .list-item-btn:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow);
+    }
+
+    /* 矩陣對照表（固定表頭 + 固定左側欄） */
+    .matrix-wrap {
+      width: 100%;
+      max-height: 62vh;
+      overflow: auto;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+    }
+
+    .matrix-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      font-size: 13px;
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .matrix-table thead th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      z-index: 10;
+      font-weight: 700;
+    }
+
+    .matrix-table tbody th,
+    .matrix-table thead th:first-child {
+      position: sticky;
+      left: 0;
+      background: #f8fafc;
+      text-align: left;
+      min-width: 185px;
+      max-width: 260px;
+      white-space: normal;
+    }
+
+    .matrix-table thead th:first-child { z-index: 15; }
+    .matrix-table tbody th { z-index: 5; font-weight: 600; }
+
+    .matrix-cell-active {
+      background: #f0f9ff;
+      color: var(--primary-hover);
+      font-weight: 700;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .matrix-cell-pending {
+      background: #fffbeb;
+      color: #b45309;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .matrix-cell-active:hover,
+    .matrix-cell-pending:hover {
+      filter: brightness(0.95);
+    }
+
+    /* 一般資料表 */
+    .table-wrap { overflow-x: auto; }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .data-table th, .data-table td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .data-table th {
+      background: var(--subtle);
+      color: var(--text-muted);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* 彈窗 Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop[hidden] { display: none; }
+
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      max-width: 520px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
+    }
+
+    .form-group { margin-bottom: 12px; }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .form-control { width: 100%; }
+
+    /* 注意框與頁尾 */
+    .notice-box {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+      background: var(--subtle);
+      font-size: 14px;
+    }
+
+    .notice-warn {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #78350f;
+    }
+
+    .disclaimer-footer {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fffbeb;
+      border-top: 1px solid #fde68a;
+      color: #78350f;
+      font-size: 12px;
+      padding: 7px 16px;
+      text-align: center;
+      z-index: 25;
+    }
+
+    .toast-box {
+      position: fixed;
+      right: 16px;
+      bottom: 44px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    @media (max-width: 640px) {
+      .cards-grid { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 極簡頂部導覽 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <h1 class="brand-title">檢體 × 培養基對照</h1>
+        <span id="header-stats" class="brand-stats">載入中...</span>
+      </div>
+      <nav class="nav-tabs" aria-label="主要功能切換">
+        <button class="nav-tab active" data-tab="search" type="button">🔍 查詢對照</button>
+        <button class="nav-tab" data-tab="matrix" type="button">▦ 矩陣表</button>
+        <button class="nav-tab" data-tab="manage" type="button">📝 檢體 / 培養基</button>
+        <button class="nav-tab" data-tab="io" type="button">⇅ 匯入匯出</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app-main" class="container"></main>
+
+  <footer class="disclaimer-footer">
+    <strong>提醒：</strong>本工具僅供查詢對照參考，<strong>不得取代實驗室標準作業程序（SOP）</strong>；空白欄位不代表存在對應關係，未確認資料標記為「待確認」。
+  </footer>
+
+  <!-- 共用編輯彈窗 -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <div id="modal-body" class="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- 提示訊息 -->
+  <div id="toast-box" class="toast-box" aria-live="polite"></div>
+
+  <script>
+    (function (global) {
+      'use strict';
+
+      /* ======================================================================
+         1. 工具函式 (SML.Utils)
+         ====================================================================== */
+      const Utils = {
+        uid(prefix) {
+          return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        },
+        nowISO() {
+          return new Date().toISOString();
+        },
+        formatTime(iso) {
+          if (!iso) return '—';
+          const d = new Date(iso);
+          return isNaN(d.getTime()) ? iso : d.toLocaleString('zh-TW', { hour12: false });
+        },
+        esc(str) {
+          return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        },
+        norm(str) {
+          return String(str == null ? '' : str).trim().toLowerCase().replace(/\s+/g, ' ');
+        },
+        fuzzyMatch(query, fields) {
+          const q = Utils.norm(query);
+          if (!q) return true;
+          const haystack = fields.map(f => Utils.norm(f)).join(' ');
+          const tokens = q.split(' ').filter(Boolean);
+          return tokens.every(tok => haystack.includes(tok));
+        },
+        statusInfo(status) {
+          const map = {
+            confirmed: { label: '已確認', cls: 'badge-confirmed' },
+            pending: { label: '待確認', cls: 'badge-pending' },
+            inactive: { label: '已停用', cls: 'badge-inactive' }
+          };
+          return map[status] || map.pending;
+        },
+        statusBadge(status) {
+          const info = Utils.statusInfo(status);
+          return `<span class="badge ${info.cls}">${info.label}</span>`;
+        },
+        toast(msg) {
+          const box = document.getElementById('toast-box');
+          if (!box) return;
+          const el = document.createElement('div');
+          el.className = 'toast';
+          el.textContent = msg;
+          box.appendChild(el);
+          setTimeout(() => el.remove(), 2800);
+        },
+        downloadBlob(filename, content, mime) {
+          const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      };
+
+      /* ======================================================================
+         2. 離線儲存層：IndexedDB 主架構 + localStorage 自動備援
+         ====================================================================== */
+      const DB_NAME = 'SpecimenMediaLookupDB';
+      const DB_VERSION = 1;
+      const STORES = ['specimens', 'media', 'relationships', 'meta'];
+
+      const IndexedDBAdapter = {
+        db: null,
+        open() {
+          return new Promise((resolve, reject) => {
+            if (!global.indexedDB) return reject(new Error('瀏覽器不支援 IndexedDB'));
+            const req = global.indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              STORES.forEach((name) => {
+                if (!db.objectStoreNames.contains(name)) {
+                  const keyPath = name === 'meta' ? 'key' : 'id';
+                  db.createObjectStore(name, { keyPath });
+                }
+              });
+            };
+            req.onsuccess = (e) => {
+              this.db = e.target.result;
+              resolve(this.db);
+            };
+            req.onerror = () => reject(req.error || new Error('IndexedDB 開啟失敗'));
+          });
+        },
+        getAll(storeName) {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+          });
+        },
+        put(storeName, item) {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).put(item);
+            tx.oncomplete = () => resolve(item);
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+        del(storeName, key) {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).delete(key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        },
+        replaceStore(storeName, items) {
+          return new Promise((resolve, reject) => {
+            const tx = this.db.transaction(storeName, 'readwrite');
+            const store = tx.objectStore(storeName);
+            store.clear();
+            items.forEach(item => store.put(item));
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        }
+      };
+
+      const LocalStorageAdapter = {
+        PREFIX: 'SML_FALLBACK_',
+        async open() { return true; },
+        async getAll(storeName) {
+          try {
+            return JSON.parse(global.localStorage.getItem(this.PREFIX + storeName) || '[]');
+          } catch { return []; }
+        },
+        async put(storeName, item) {
+          const list = await this.getAll(storeName);
+          const key = storeName === 'meta' ? 'key' : 'id';
+          const idx = list.findIndex(x => x[key] === item[key]);
+          if (idx >= 0) list[idx] = item; else list.push(item);
+          global.localStorage.setItem(this.PREFIX + storeName, JSON.stringify(list));
+          return item;
+        },
+        async del(storeName, keyVal) {
+          const list = await this.getAll(storeName);
+          const key = storeName === 'meta' ? 'key' : 'id';
+          const next = list.filter(x => x[key] !== keyVal);
+          global.localStorage.setItem(this.PREFIX + storeName, JSON.stringify(next));
+        },
+        async replaceStore(storeName, items) {
+          global.localStorage.setItem(this.PREFIX + storeName, JSON.stringify(items));
+        }
+      };
+
+      /* ======================================================================
+         3. 資料倉儲與業務邏輯 (Repo)
+         ====================================================================== */
+      const Repo = {
+        adapter: IndexedDBAdapter,
+        engineName: 'IndexedDB',
+        specimens: [],
+        media: [],
+        relationships: [],
+        meta: {
+          schemaVersion: 1,
+          dataVersion: 1,
+          updatedAt: null,
+          logs: []
+        },
+
+        async init() {
+          try {
+            await IndexedDBAdapter.open();
+            this.adapter = IndexedDBAdapter;
+            this.engineName = 'IndexedDB';
+          } catch (err) {
+            console.warn('IndexedDB 無法使用，切換至 localStorage 備援：', err);
+            await LocalStorageAdapter.open();
+            this.adapter = LocalStorageAdapter;
+            this.engineName = 'localStorage（備援）';
+          }
+          await this.reloadAll();
+        },
+
+        async reloadAll() {
+          const [specimens, media, relationships, metaRows] = await Promise.all([
+            this.adapter.getAll('specimens'),
+            this.adapter.getAll('media'),
+            this.adapter.getAll('relationships'),
+            this.adapter.getAll('meta')
+          ]);
+          this.specimens = specimens;
+          this.media = media;
+          this.relationships = relationships;
+          const infoRow = metaRows.find(r => r.key === 'system_info');
+          if (infoRow && infoRow.value) {
+            this.meta = Object.assign({ schemaVersion: 1, dataVersion: 1, updatedAt: null, logs: [] }, infoRow.value);
+          }
+        },
+
+        async recordLog(action) {
+          this.meta.dataVersion = (this.meta.dataVersion || 1) + 1;
+          this.meta.updatedAt = Utils.nowISO();
+          this.meta.logs = [{ time: this.meta.updatedAt, action }, ...(this.meta.logs || [])].slice(0, 20);
+          await this.adapter.put('meta', { key: 'system_info', value: this.meta });
+        },
+
+        // --- 查詢輔助 ---
+        getSpecimenById(id) { return this.specimens.find(s => s.id === id); },
+        getMediaById(id) { return this.media.find(m => m.id === id); },
+        getRelationship(specimenId, mediaId) {
+          return this.relationships.find(r => r.specimen_id === specimenId && r.media_id === mediaId);
+        },
+        getRelationsForSpecimen(specimenId, includeInactive = false) {
+          return this.relationships
+            .filter(r => r.specimen_id === specimenId && (includeInactive || (r.is_active !== false && r.status !== 'inactive')))
+            .map(r => ({ rel: r, media: this.getMediaById(r.media_id) }))
+            .filter(x => x.media && (includeInactive || x.media.status !== 'inactive'));
+        },
+        getRelationsForMedia(mediaId, includeInactive = false) {
+          return this.relationships
+            .filter(r => r.media_id === mediaId && (includeInactive || (r.is_active !== false && r.status !== 'inactive')))
+            .map(r => ({ rel: r, specimen: this.getSpecimenById(r.specimen_id) }))
+            .filter(x => x.specimen && (includeInactive || x.specimen.status !== 'inactive'));
+        },
+
+        // --- CRUD ---
+        async saveSpecimen(data) {
+          const isNew = !data.id;
+          const record = {
+            id: data.id || Utils.uid('sp'),
+            name_zh: (data.name_zh || '').trim(),
+            name_en: (data.name_en || '').trim(),
+            category: (data.category || '').trim(),
+            description: (data.description || '').trim(),
+            notes: (data.notes || '').trim(),
+            status: data.status || 'pending',
+            created_at: data.created_at || Utils.nowISO(),
+            updated_at: Utils.nowISO()
+          };
+          await this.adapter.put('specimens', record);
+          if (isNew) this.specimens.push(record);
+          else {
+            const i = this.specimens.findIndex(x => x.id === record.id);
+            if (i >= 0) this.specimens[i] = record; else this.specimens.push(record);
+          }
+          await this.recordLog(`${isNew ? '新增' : '編輯'}檢體：${record.name_zh || record.name_en}`);
+          return record;
+        },
+
+        async deleteSpecimen(id) {
+          const target = this.getSpecimenById(id);
+          await this.adapter.del('specimens', id);
+          this.specimens = this.specimens.filter(s => s.id !== id);
+          const linked = this.relationships.filter(r => r.specimen_id === id);
+          for (const rel of linked) {
+            await this.adapter.del('relationships', rel.id);
+          }
+          this.relationships = this.relationships.filter(r => r.specimen_id !== id);
+          await this.recordLog(`刪除檢體：${target ? (target.name_zh || target.name_en) : id}`);
+        },
+
+        async saveMedia(data) {
+          const isNew = !data.id;
+          const record = {
+            id: data.id || Utils.uid('md'),
+            abbreviation: (data.abbreviation || '').trim(),
+            name_zh: (data.name_zh || '').trim(),
+            name_en: (data.name_en || '').trim(),
+            purpose: (data.purpose || '').trim(),
+            notes: (data.notes || '').trim(),
+            status: data.status || 'pending',
+            created_at: data.created_at || Utils.nowISO(),
+            updated_at: Utils.nowISO()
+          };
+          await this.adapter.put('media', record);
+          if (isNew) this.media.push(record);
+          else {
+            const i = this.media.findIndex(x => x.id === record.id);
+            if (i >= 0) this.media[i] = record; else this.media.push(record);
+          }
+          await this.recordLog(`${isNew ? '新增' : '編輯'}培養基：${record.abbreviation || record.name_zh || record.name_en}`);
+          return record;
+        },
+
+        async deleteMedia(id) {
+          const target = this.getMediaById(id);
+          await this.adapter.del('media', id);
+          this.media = this.media.filter(m => m.id !== id);
+          const linked = this.relationships.filter(r => r.media_id === id);
+          for (const rel of linked) {
+            await this.adapter.del('relationships', rel.id);
+          }
+          this.relationships = this.relationships.filter(r => r.media_id !== id);
+          await this.recordLog(`刪除培養基：${target ? (target.abbreviation || target.name_zh) : id}`);
+        },
+
+        async saveRelationship(data) {
+          const existing = this.getRelationship(data.specimen_id, data.media_id);
+          const record = {
+            id: data.id || (existing ? existing.id : Utils.uid('rel')),
+            specimen_id: data.specimen_id,
+            media_id: data.media_id,
+            is_active: data.is_active !== false && data.status !== 'inactive',
+            status: data.status || 'pending',
+            notes: (data.notes || '').trim(),
+            source: (data.source || '').trim(),
+            created_at: (existing && existing.created_at) || data.created_at || Utils.nowISO(),
+            updated_at: Utils.nowISO()
+          };
+          await this.adapter.put('relationships', record);
+          const i = this.relationships.findIndex(r => r.id === record.id);
+          if (i >= 0) this.relationships[i] = record; else this.relationships.push(record);
+          await this.recordLog(`更新對照關係（${record.status}）`);
+          return record;
+        },
+
+        async removeRelationship(specimenId, mediaId) {
+          const existing = this.getRelationship(specimenId, mediaId);
+          if (!existing) return;
+          await this.adapter.del('relationships', existing.id);
+          this.relationships = this.relationships.filter(r => r.id !== existing.id);
+          await this.recordLog('移除對照關係');
+        },
+
+        async replaceAll(specimens, media, relationships, logMsg) {
+          await this.adapter.replaceStore('specimens', specimens);
+          await this.adapter.replaceStore('media', media);
+          await this.adapter.replaceStore('relationships', relationships);
+          this.specimens = specimens;
+          this.media = media;
+          this.relationships = relationships;
+          await this.recordLog(logMsg || '完整覆蓋寫入資料庫');
+        },
+
+        async mergeImported(previewData) {
+          for (const s of previewData.specimens) await this.saveSpecimen(s);
+          for (const m of previewData.media) await this.saveMedia(m);
+          for (const r of previewData.relationships) await this.saveRelationship(r);
+          await this.recordLog(`匯入合併（檢體 ${previewData.specimens.length}、培養基 ${previewData.media.length}、對照 ${previewData.relationships.length}）`);
+        },
+
+        async loadTrialSample() {
+          const now = Utils.nowISO();
+          const sp = [
+            { id: 'demo_sp_1', name_zh: '[試用] 範例檢體 A', name_en: 'Sample Specimen A', category: '試用類別', description: '僅供介面功能測試（非臨床資料）', notes: '請於正式使用前清除或覆蓋', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_sp_2', name_zh: '[試用] 範例檢體 B', name_en: 'Sample Specimen B', category: '試用類別', description: '僅供介面功能測試（非臨床資料）', notes: '', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_sp_3', name_zh: '[試用] 範例檢體 C（無對應測試）', name_en: 'Sample Specimen C', category: '其他', description: '測試無對應項目的呈現方式', notes: '', status: 'pending', created_at: now, updated_at: now }
+          ];
+          const md = [
+            { id: 'demo_md_1', abbreviation: 'TEST-1', name_zh: '[試用] 範例培養基 1', name_en: 'Sample Medium 1', purpose: '功能測試用（非實際SOP）', notes: '', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_md_2', abbreviation: 'TEST-2', name_zh: '[試用] 範例培養基 2', name_en: 'Sample Medium 2', purpose: '功能測試用（非實際SOP）', notes: '', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_md_3', abbreviation: 'TEST-3', name_zh: '[試用] 範例培養基 3', name_en: 'Sample Medium 3', purpose: '功能測試用（非實際SOP）', notes: '', status: 'pending', created_at: now, updated_at: now }
+          ];
+          const rels = [
+            { id: 'demo_rel_1', specimen_id: 'demo_sp_1', media_id: 'demo_md_1', is_active: true, status: 'pending', notes: '測試備註：試用項目', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now },
+            { id: 'demo_rel_2', specimen_id: 'demo_sp_1', media_id: 'demo_md_2', is_active: true, status: 'pending', notes: '', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now },
+            { id: 'demo_rel_3', specimen_id: 'demo_sp_2', media_id: 'demo_md_2', is_active: true, status: 'pending', notes: '', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now },
+            { id: 'demo_rel_4', specimen_id: 'demo_sp_2', media_id: 'demo_md_3', is_active: true, status: 'pending', notes: '', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now }
+          ];
+          for (const s of sp) await this.adapter.put('specimens', s);
+          for (const m of md) await this.adapter.put('media', m);
+          for (const r of rels) await this.adapter.put('relationships', r);
+          await this.reloadAll();
+          await this.recordLog('載入介面試用範例資料');
+        },
+
+        async clearTrialSample() {
+          for (const s of this.specimens.filter(x => x.id.startsWith('demo_'))) await this.adapter.del('specimens', s.id);
+          for (const m of this.media.filter(x => x.id.startsWith('demo_'))) await this.adapter.del('media', m.id);
+          for (const r of this.relationships.filter(x => x.id.startsWith('demo_'))) await this.adapter.del('relationships', r.id);
+          await this.reloadAll();
+          await this.recordLog('清除介面試用範例資料');
+        }
+      };
+
+      /* ======================================================================
+         4. 匯入與匯出引擎 (Excel / CSV / JSON)
+         ====================================================================== */
+      const IO = {
+        xlsxReady: false,
+
+        loadXlsxCDN() {
+          if (global.XLSX) {
+            this.xlsxReady = true;
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+          script.async = true;
+          script.onload = () => {
+            this.xlsxReady = !!global.XLSX;
+            if (State.activeTab === 'io') Views.renderPage();
+          };
+          script.onerror = () => {
+            this.xlsxReady = false;
+          };
+          document.head.appendChild(script);
+        },
+
+        exportJSON() {
+          const payload = {
+            app: 'SpecimenMediaLookup',
+            schemaVersion: 1,
+            dataVersion: Repo.meta.dataVersion || 1,
+            exportedAt: Utils.nowISO(),
+            specimens: Repo.specimens,
+            media: Repo.media,
+            relationships: Repo.relationships
+          };
+          const dateTag = new Date().toISOString().slice(0, 10);
+          Utils.downloadBlob(`檢體培養基備份_${dateTag}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+          Utils.toast('已匯出 JSON 完整備份');
+        },
+
+        exportExcelOrTemplate(isTemplate) {
+          if (!global.XLSX) {
+            // 離線無 SheetJS 時提供 UTF-8 BOM CSV 備援
+            const lines = isTemplate
+              ? ['檢體名稱＼培養基縮寫,培養基縮寫1,培養基縮寫2', '範例檢體名稱(請修改),★,', '範例檢體名稱2(空白代表無對應),,★?']
+              : ['檢體中文,檢體英文,培養基縮寫,培養基中文,培養基英文,狀態,備註,來源'];
+            if (!isTemplate) {
+              Repo.relationships.forEach(r => {
+                const s = Repo.getSpecimenById(r.specimen_id);
+                const m = Repo.getMediaById(r.media_id);
+                if (!s || !m) return;
+                const row = [s.name_zh, s.name_en, m.abbreviation, m.name_zh, m.name_en, r.status, r.notes, r.source]
+                  .map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(',');
+                lines.push(row);
+              });
+            }
+            Utils.downloadBlob(
+              isTemplate ? '紙本建檔空白範本.csv' : `檢體培養基對照_${new Date().toISOString().slice(0, 10)}.csv`,
+              '\uFEFF' + lines.join('\r\n'),
+              'text/csv;charset=utf-8'
+            );
+            Utils.toast('離線狀態：已匯出 UTF-8 CSV 檔案（可用 Excel 開啟）');
+            return;
+          }
+
+          const wb = global.XLSX.utils.book_new();
+          const spRows = isTemplate
+            ? [{ id: '', name_zh: '範例檢體中文（請修改或刪除）', name_en: 'Example Specimen', category: '', description: '', notes: '', status: 'pending' }]
+            : Repo.specimens.map(s => ({
+                id: s.id, name_zh: s.name_zh, name_en: s.name_en, category: s.category,
+                description: s.description, notes: s.notes, status: s.status
+              }));
+          const mdRows = isTemplate
+            ? [{ id: '', abbreviation: 'EX-M1', name_zh: '範例培養基中文', name_en: 'Example Medium', purpose: '', notes: '', status: 'pending' }]
+            : Repo.media.map(m => ({
+                id: m.id, abbreviation: m.abbreviation, name_zh: m.name_zh, name_en: m.name_en,
+                purpose: m.purpose, notes: m.notes, status: m.status
+              }));
+          const relRows = isTemplate
+            ? [{ specimen_name: '範例檢體中文（請修改或刪除）', media_abbr: 'EX-M1', status: 'pending', notes: '可填入備註', source: '紙本第1頁' }]
+            : Repo.relationships.map(r => {
+                const s = Repo.getSpecimenById(r.specimen_id) || {};
+                const m = Repo.getMediaById(r.media_id) || {};
+                return {
+                  id: r.id,
+                  specimen_id: r.specimen_id,
+                  specimen_name: s.name_zh || s.name_en || '',
+                  media_id: r.media_id,
+                  media_abbr: m.abbreviation || m.name_zh || '',
+                  status: r.status,
+                  is_active: r.is_active !== false,
+                  notes: r.notes,
+                  source: r.source
+                };
+              });
+
+          // 矩陣頁籤（方便對照紙本）
+          const matrixAOA = isTemplate
+            ? [
+                ['檢體名稱 ＼ 培養基縮寫', 'EX-M1', 'EX-M2'],
+                ['範例檢體1（★=已確認，?=待確認，空白=無對應）', '★', ''],
+                ['範例檢體2', '', '?']
+              ]
+            : (() => {
+                const header = ['檢體名稱 ＼ 培養基', ...Repo.media.map(m => m.abbreviation || m.name_zh || m.name_en)];
+                const rows = Repo.specimens.map(s => {
+                  const row = [s.name_zh || s.name_en];
+                  Repo.media.forEach(m => {
+                    const rel = Repo.getRelationship(s.id, m.id);
+                    if (!rel || !rel.is_active || rel.status === 'inactive') row.push('');
+                    else row.push(rel.status === 'pending' ? '?' : '★');
+                  });
+                  return row;
+                });
+                return [header, ...rows];
+              })();
+
+          global.XLSX.utils.book_append_sheet(wb, global.XLSX.utils.aoa_to_sheet(matrixAOA), 'Matrix');
+          global.XLSX.utils.book_append_sheet(wb, global.XLSX.utils.json_to_sheet(spRows), 'Specimens');
+          global.XLSX.utils.book_append_sheet(wb, global.XLSX.utils.json_to_sheet(mdRows), 'CultureMedia');
+          global.XLSX.utils.book_append_sheet(wb, global.XLSX.utils.json_to_sheet(relRows), 'Relationships');
+
+          const filename = isTemplate
+            ? '檢體培養基_紙本建檔範本.xlsx'
+            : `檢體培養基對照_${new Date().toISOString().slice(0, 10)}.xlsx`;
+          global.XLSX.writeFile(wb, filename);
+          Utils.toast(isTemplate ? '已下載空白建檔範本 (.xlsx)' : '已匯出 Excel 對照檔 (.xlsx)');
+        },
+
+        async parseFile(file) {
+          const ext = (file.name.split('.').pop() || '').toLowerCase();
+          if (ext === 'json') {
+            const text = await file.text();
+            return this.parseJSON(text, file.name);
+          }
+          if (ext === 'csv') {
+            const text = await file.text();
+            return this.parseCSVMatrixOrList(text, file.name);
+          }
+          if (ext === 'xlsx' || ext === 'xls') {
+            if (!global.XLSX) {
+              return {
+                filename: file.name,
+                format: 'excel',
+                errors: ['目前為離線狀態且未載入 SheetJS，無法直接解析 .xlsx 檔。請改用 JSON / CSV 格式，或連網後重新整理頁面。'],
+                warnings: [], specimens: [], media: [], relationships: []
+              };
+            }
+            const buf = await file.arrayBuffer();
+            const wb = global.XLSX.read(buf, { type: 'array' });
+            return this.parseWorkbook(wb, file.name);
+          }
+          return {
+            filename: file.name,
+            format: 'unknown',
+            errors: ['不支援的檔案格式，請選擇 .xlsx、.csv 或 .json 檔案。'],
+            warnings: [], specimens: [], media: [], relationships: []
+          };
+        },
+
+        parseJSON(text, filename) {
+          const res = { filename, format: 'json', errors: [], warnings: [], specimens: [], media: [], relationships: [], canOverwrite: true };
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch {
+            res.errors.push('JSON 格式解析失敗，請確認檔案未損壞。');
+            return res;
+          }
+          if (!data || !Array.isArray(data.specimens) || !Array.isArray(data.media) || !Array.isArray(data.relationships)) {
+            res.errors.push('JSON 缺少必要陣列欄位（specimens / media / relationships）。');
+            return res;
+          }
+
+          const spIds = new Set();
+          data.specimens.forEach((s, idx) => {
+            if (!s.name_zh && !s.name_en) res.errors.push(`Specimens 第 ${idx + 1} 筆缺少中英文名稱。`);
+            const id = s.id || Utils.uid('sp');
+            if (spIds.has(id)) res.warnings.push(`檢體 ID 重複（${id}），將以較後筆覆蓋。`);
+            spIds.add(id);
+            res.specimens.push({
+              id,
+              name_zh: String(s.name_zh || '').trim(),
+              name_en: String(s.name_en || '').trim(),
+              category: String(s.category || '').trim(),
+              description: String(s.description || '').trim(),
+              notes: String(s.notes || '').trim(),
+              status: ['confirmed', 'pending', 'inactive'].includes(s.status) ? s.status : 'pending',
+              created_at: s.created_at || Utils.nowISO(),
+              updated_at: Utils.nowISO()
+            });
+          });
+
+          const mdIds = new Set();
+          data.media.forEach((m, idx) => {
+            if (!m.abbreviation && !m.name_zh && !m.name_en) res.errors.push(`CultureMedia 第 ${idx + 1} 筆缺少縮寫或名稱。`);
+            const id = m.id || Utils.uid('md');
+            if (mdIds.has(id)) res.warnings.push(`培養基 ID 重複（${id}），將以較後筆覆蓋。`);
+            mdIds.add(id);
+            res.media.push({
+              id,
+              abbreviation: String(m.abbreviation || '').trim(),
+              name_zh: String(m.name_zh || '').trim(),
+              name_en: String(m.name_en || '').trim(),
+              purpose: String(m.purpose || '').trim(),
+              notes: String(m.notes || '').trim(),
+              status: ['confirmed', 'pending', 'inactive'].includes(m.status) ? m.status : 'pending',
+              created_at: m.created_at || Utils.nowISO(),
+              updated_at: Utils.nowISO()
+            });
+          });
+
+          data.relationships.forEach((r, idx) => {
+            if (!spIds.has(r.specimen_id) || !mdIds.has(r.media_id)) {
+              res.warnings.push(`Relationships 第 ${idx + 1} 筆指向不存在的檢體或培養基，已自動略過。`);
+              return;
+            }
+            res.relationships.push({
+              id: r.id || Utils.uid('rel'),
+              specimen_id: r.specimen_id,
+              media_id: r.media_id,
+              is_active: r.is_active !== false && r.status !== 'inactive',
+              status: ['confirmed', 'pending', 'inactive'].includes(r.status) ? r.status : 'pending',
+              notes: String(r.notes || '').trim(),
+              source: String(r.source || '').trim(),
+              created_at: r.created_at || Utils.nowISO(),
+              updated_at: Utils.nowISO()
+            });
+          });
+
+          return res;
+        },
+
+        parseCSVMatrixOrList(text, filename) {
+          const rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim() !== '').map(line => {
+            const out = [];
+            let cur = '', inQ = false;
+            for (let i = 0; i < line.length; i++) {
+              const ch = line[i];
+              if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+              else if (ch === '"') inQ = !inQ;
+              else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+              else cur += ch;
+            }
+            out.push(cur.trim());
+            return out;
+          });
+          return this.parseMatrixAOA(rows, filename, 'csv-matrix');
+        },
+
+        parseWorkbook(wb, filename) {
+          const names = wb.SheetNames || [];
+          const findSheet = (candidates) => names.find(n => candidates.includes(n.trim().toLowerCase()));
+          const spSheet = findSheet(['specimens', '檢體']);
+          const mdSheet = findSheet(['culturemedia', 'media', '培養基']);
+          const relSheet = findSheet(['relationships', '對照關係']);
+          const matSheet = findSheet(['matrix', '矩陣對照表', '對照表']);
+
+          // 若具備完整 3 頁籤則採結構化匯入
+          if (spSheet && mdSheet) {
+            const res = { filename, format: 'excel-structured', errors: [], warnings: [], specimens: [], media: [], relationships: [], canOverwrite: false };
+            const spJson = global.XLSX.utils.sheet_to_json(wb.Sheets[spSheet], { defval: '' });
+            const mdJson = global.XLSX.utils.sheet_to_json(wb.Sheets[mdSheet], { defval: '' });
+            const relJson = relSheet ? global.XLSX.utils.sheet_to_json(wb.Sheets[relSheet], { defval: '' }) : [];
+
+            const spByKey = new Map();
+            const mdByKey = new Map();
+
+            // 先索引既有資料避免重複建立
+            Repo.specimens.forEach(s => {
+              if (s.name_zh) spByKey.set(Utils.norm(s.name_zh), s);
+              if (s.name_en) spByKey.set(Utils.norm(s.name_en), s);
+            });
+            Repo.media.forEach(m => {
+              if (m.abbreviation) mdByKey.set(Utils.norm(m.abbreviation), m);
+              if (m.name_zh) mdByKey.set(Utils.norm(m.name_zh), m);
+            });
+
+            const seenSp = new Set();
+            spJson.forEach((row, idx) => {
+              const name_zh = String(row.name_zh || row['中文名稱'] || '').trim();
+              const name_en = String(row.name_en || row['英文名稱'] || '').trim();
+              if (!name_zh && !name_en) {
+                res.warnings.push(`Specimens 第 ${idx + 2} 列為空，已略過。`);
+                return;
+              }
+              const key = Utils.norm(name_zh || name_en);
+              if (seenSp.has(key)) {
+                res.warnings.push(`Specimens 第 ${idx + 2} 列「${name_zh || name_en}」在檔案內重複，已略過。`);
+                return;
+              }
+              seenSp.add(key);
+              const existing = (row.id && Repo.getSpecimenById(String(row.id))) || spByKey.get(key);
+              const item = {
+                id: (existing && existing.id) || String(row.id || '').trim() || Utils.uid('sp'),
+                name_zh, name_en,
+                category: String(row.category || row['分類'] || '').trim(),
+                description: String(row.description || row['說明'] || '').trim(),
+                notes: String(row.notes || row['備註'] || '').trim(),
+                status: ['confirmed', 'pending', 'inactive'].includes(row.status) ? row.status : 'pending',
+                created_at: (existing && existing.created_at) || Utils.nowISO(),
+                updated_at: Utils.nowISO()
+              };
+              res.specimens.push(item);
+              spByKey.set(key, item);
+              if (item.id) spByKey.set(item.id, item);
+            });
+
+            const seenMd = new Set();
+            mdJson.forEach((row, idx) => {
+              const abbreviation = String(row.abbreviation || row['縮寫'] || row['原始縮寫'] || '').trim();
+              const name_zh = String(row.name_zh || row['中文名稱'] || '').trim();
+              const name_en = String(row.name_en || row['英文名稱'] || '').trim();
+              if (!abbreviation && !name_zh && !name_en) {
+                res.warnings.push(`CultureMedia 第 ${idx + 2} 列為空，已略過。`);
+                return;
+              }
+              const key = Utils.norm(abbreviation || name_zh || name_en);
+              if (seenMd.has(key)) {
+                res.warnings.push(`CultureMedia 第 ${idx + 2} 列「${abbreviation || name_zh}」在檔案內重複，已略過。`);
+                return;
+              }
+              seenMd.add(key);
+              const existing = (row.id && Repo.getMediaById(String(row.id))) || mdByKey.get(key);
+              const item = {
+                id: (existing && existing.id) || String(row.id || '').trim() || Utils.uid('md'),
+                abbreviation, name_zh, name_en,
+                purpose: String(row.purpose || row['用途'] || '').trim(),
+                notes: String(row.notes || row['備註'] || '').trim(),
+                status: ['confirmed', 'pending', 'inactive'].includes(row.status) ? row.status : 'pending',
+                created_at: (existing && existing.created_at) || Utils.nowISO(),
+                updated_at: Utils.nowISO()
+              };
+              res.media.push(item);
+              mdByKey.set(key, item);
+              if (item.id) mdByKey.set(item.id, item);
+            });
+
+            relJson.forEach((row, idx) => {
+              const spKey = String(row.specimen_id || '').trim() || Utils.norm(row.specimen_name || row['檢體'] || '');
+              const mdKey = String(row.media_id || '').trim() || Utils.norm(row.media_abbr || row['培養基'] || '');
+              const sp = spByKey.get(spKey);
+              const md = mdByKey.get(mdKey);
+              if (!sp || !md) {
+                res.warnings.push(`Relationships 第 ${idx + 2} 列找不到對應檢體或培養基，已略過。`);
+                return;
+              }
+              res.relationships.push({
+                id: String(row.id || '').trim() || Utils.uid('rel'),
+                specimen_id: sp.id,
+                media_id: md.id,
+                is_active: row.is_active !== false && row.status !== 'inactive',
+                status: ['confirmed', 'pending', 'inactive'].includes(row.status) ? row.status : 'pending',
+                notes: String(row.notes || row['備註'] || '').trim(),
+                source: String(row.source || row['來源'] || filename).trim(),
+                created_at: Utils.nowISO(),
+                updated_at: Utils.nowISO()
+              });
+            });
+
+            return res;
+          }
+
+          // 否則解析第一個工作表（或 Matrix 工作表）為矩陣表
+          const targetName = matSheet || names[0];
+          const aoa = global.XLSX.utils.sheet_to_json(wb.Sheets[targetName], { header: 1, defval: '' });
+          return this.parseMatrixAOA(aoa, filename, `excel-matrix (${targetName})`);
+        },
+
+        parseMatrixAOA(aoa, filename, formatLabel) {
+          const res = { filename, format: formatLabel, errors: [], warnings: [], specimens: [], media: [], relationships: [], canOverwrite: false };
+          if (!aoa || aoa.length < 2 || aoa[0].length < 2) {
+            res.errors.push('矩陣格式不完整：至少需要 1 列標題列（培養基）與 1 列檢體資料。');
+            return res;
+          }
+
+          const headerRow = aoa[0];
+          const mediaCols = [];
+          for (let c = 1; c < headerRow.length; c++) {
+            const label = String(headerRow[c] || '').trim();
+            if (!label) continue;
+            const existing = Repo.media.find(m => Utils.norm(m.abbreviation) === Utils.norm(label) || Utils.norm(m.name_zh) === Utils.norm(label));
+            const md = existing ? { ...existing } : {
+              id: Utils.uid('md'),
+              abbreviation: label,
+              name_zh: '',
+              name_en: '',
+              purpose: '',
+              notes: '',
+              status: 'pending',
+              created_at: Utils.nowISO(),
+              updated_at: Utils.nowISO()
+            };
+            if (!existing) res.media.push(md);
+            mediaCols.push({ col: c, media: md });
+          }
+
+          if (mediaCols.length === 0) {
+            res.errors.push('標題列未偵測到任何培養基名稱或縮寫。');
+            return res;
+          }
+
+          for (let r = 1; r < aoa.length; r++) {
+            const row = aoa[r];
+            const spName = String(row[0] || '').trim();
+            if (!spName) continue;
+            const existingSp = Repo.specimens.find(s => Utils.norm(s.name_zh) === Utils.norm(spName) || Utils.norm(s.name_en) === Utils.norm(spName));
+            const sp = existingSp ? { ...existingSp } : {
+              id: Utils.uid('sp'),
+              name_zh: spName,
+              name_en: '',
+              category: '',
+              description: '',
+              notes: '',
+              status: 'pending',
+              created_at: Utils.nowISO(),
+              updated_at: Utils.nowISO()
+            };
+            if (!existingSp) res.specimens.push(sp);
+
+            mediaCols.forEach(({ col, media }) => {
+              const rawCell = String(row[col] == null ? '' : row[col]).trim();
+              if (!rawCell) return; // 嚴格遵守：空白欄位不視為存在對照關係
+              const lower = rawCell.toLowerCase();
+              const isConfirmedMark = ['★', '1', 'y', 'yes', 'v', 'true', '✓', '✔', '☑', 'x', 'o'].includes(lower);
+              const isPendingMark = ['?', '？', '★?', '?★'].includes(lower);
+              if (!isConfirmedMark && !isPendingMark) {
+                res.warnings.push(`第 ${r + 1} 列「${spName}」×「${media.abbreviation}」含未定義標記 "${rawCell}"，未自動建立對照關係。`);
+                return;
+              }
+              res.relationships.push({
+                id: Utils.uid('rel'),
+                specimen_id: sp.id,
+                media_id: media.id,
+                is_active: true,
+                status: isPendingMark ? 'pending' : 'confirmed',
+                notes: '',
+                source: `矩陣匯入：${filename}`,
+                created_at: Utils.nowISO(),
+                updated_at: Utils.nowISO()
+              });
+            });
+          }
+          return res;
+        }
+      };
+
+      /* ======================================================================
+         5. 前端應用程式狀態 (State)
+         ====================================================================== */
+      const State = {
+        activeTab: 'search',
+        // 查詢頁狀態
+        query: '',
+        direction: 'sp2md',       // 'sp2md' | 'md2sp'
+        viewMode: 'cards',        // 'cards' | 'list'
+        listSelectedId: null,     // 雙向列表模式點選中的項目 ID
+        crossOpen: false,
+        crossSelectedIds: [],
+        showInactive: false,
+        // 矩陣頁狀態
+        matrixEditMode: false,
+        matrixDefaultStatus: 'pending',
+        matrixFilterSp: '',
+        matrixFilterMd: '',
+        matrixFilterStatus: 'all',
+        // 維護頁狀態
+        manageSubTab: 'specimens', // 'specimens' | 'media'
+        manageQuery: '',
+        manageCategory: '',
+        // 匯入預覽暫存
+        importPreview: null
+      };
+
+      /* ======================================================================
+         6. 視圖渲染器 (Views) —— 僅局部更新清單區，不破壞搜尋框游標
+         ====================================================================== */
+      const Views = {
+        updateHeaderStats() {
+          const el = document.getElementById('header-stats');
+          if (!el) return;
+          const activeRel = Repo.relationships.filter(r => r.is_active !== false && r.status !== 'inactive').length;
+          el.textContent = `檢體 ${Repo.specimens.length} ｜ 培養基 ${Repo.media.length} ｜ 對照 ${activeRel}`;
+        },
+
+        renderPage() {
+          this.updateHeaderStats();
+          document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-tab') === State.activeTab);
+          });
+          const main = document.getElementById('app-main');
+          if (!main) return;
+
+          if (State.activeTab === 'search') main.innerHTML = this.searchPageHTML();
+          else if (State.activeTab === 'matrix') main.innerHTML = this.matrixPageHTML();
+          else if (State.activeTab === 'manage') main.innerHTML = this.managePageHTML();
+          else if (State.activeTab === 'io') main.innerHTML = this.ioPageHTML();
+
+          // 初次渲染後填入手動局部區域
+          if (State.activeTab === 'search') this.updateSearchResults();
+          else if (State.activeTab === 'matrix') this.updateMatrixTable();
+          else if (State.activeTab === 'manage') this.updateManageTable();
+          else if (State.activeTab === 'io') this.updateImportPreviewUI();
+        },
+
+        /* ---------- 分頁 1：快速查詢 ---------- */
+        searchPageHTML() {
+          const hasTrial = Repo.specimens.some(s => s.id.startsWith('demo_')) || Repo.media.some(m => m.id.startsWith('demo_'));
+          const isEmpty = Repo.specimens.length === 0 && Repo.media.length === 0;
+
+          return `
+            ${hasTrial ? `
+              <div class="card notice-warn row-between" style="padding:12px 16px;">
+                <span>目前包含<strong>「介面試用範例」</strong>（非正式臨床 SOP 資料，已標記為待確認）。</span>
+                <button class="btn btn-sm" data-act="clear-trial">一鍵清除試用資料</button>
+              </div>
+            ` : ''}
+
+            ${isEmpty ? `
+              <div class="card">
+                <h2 class="section-title">歡迎使用 檢體 × 培養基快速對照系統</h2>
+                <p class="muted" style="margin-top:0;">
+                  目前資料庫為空白（系統不自行填入未確認的網路資料，以確保符合您的紙本作業標準）。您可以選擇：
+                </p>
+                <div class="row-gap">
+                  <button class="btn btn-primary" data-act="goto-tab" data-val="manage">+ 新增檢體 / 培養基</button>
+                  <button class="btn" data-act="goto-tab" data-val="io">⇅ 匯入 Excel / JSON 或下載建檔範本</button>
+                  <button class="btn" data-act="load-trial">載入介面試用範例（先體驗查詢功能）</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="card">
+              <div class="row-gap" style="margin-bottom:10px;">
+                <input
+                  id="main-search-input"
+                  type="search"
+                  class="input search-input-lg"
+                  placeholder="${State.direction === 'sp2md' ? '輸入檢體中／英文名稱、分類或關鍵字（按 / 聚焦）...' : '輸入培養基縮寫、中／英文名稱或關鍵字（按 / 聚焦）...'}"
+                  value="${Utils.esc(State.query)}"
+                  autocomplete="off"
+                >
+                <div class="seg" role="tablist" aria-label="查詢方向">
+                  <button class="seg-btn ${State.direction === 'sp2md' ? 'active' : ''}" data-act="set-dir" data-val="sp2md" type="button">檢體 → 培養基</button>
+                  <button class="seg-btn ${State.direction === 'md2sp' ? 'active' : ''}" data-act="set-dir" data-val="md2sp" type="button">培養基 → 檢體</button>
+                </div>
+              </div>
+
+              <div class="row-between">
+                <div class="row-gap">
+                  <div class="seg" role="tablist" aria-label="顯示模式">
+                    <button class="seg-btn ${State.viewMode === 'cards' ? 'active' : ''}" data-act="set-mode" data-val="cards" type="button">卡片模式</button>
+                    <button class="seg-btn ${State.viewMode === 'list' ? 'active' : ''}" data-act="set-mode" data-val="list" type="button">雙向列表切換</button>
+                  </div>
+                  <button class="btn btn-sm ${State.crossOpen ? 'btn-primary' : ''}" data-act="toggle-cross" type="button">
+                    ${State.crossOpen ? '▾ 收合多項交叉對照' : '+ 多項交叉對照'}${State.crossSelectedIds.length ? ` (${State.crossSelectedIds.length})` : ''}
+                  </button>
+                </div>
+                <label class="muted" style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+                  <input type="checkbox" id="chk-show-inactive" ${State.showInactive ? 'checked' : ''}>
+                  顯示已停用項目
+                </label>
+              </div>
+
+              <div id="cross-panel-area" style="${State.crossOpen ? 'margin-top:12px;' : 'display:none;'}"></div>
+            </div>
+
+            <div id="search-results-area"></div>
+          `;
+        },
+
+        renderCrossPanelHTML() {
+          const items = (State.direction === 'sp2md' ? Repo.specimens : Repo.media)
+            .filter(x => State.showInactive || x.status !== 'inactive');
+          if (!items.length) return '<div class="notice-box">尚無可供交叉選擇的資料。</div>';
+
+          return `
+            <div style="border-top:1px solid var(--border); padding-top:10px;">
+              <div class="row-between" style="margin-bottom:6px;">
+                <span class="muted">點選多個${State.direction === 'sp2md' ? '檢體' : '培養基'}進行交叉比對：</span>
+                ${State.crossSelectedIds.length ? '<button class="btn btn-sm" data-act="clear-cross" type="button">清除選取</button>' : ''}
+              </div>
+              <div class="chip-pool">
+                ${items.map(it => {
+                  const selected = State.crossSelectedIds.includes(it.id);
+                  const label = State.direction === 'sp2md'
+                    ? (it.name_zh || it.name_en)
+                    : ((it.abbreviation ? it.abbreviation + ' - ' : '') + (it.name_zh || it.name_en));
+                  return `<span class="chip ${selected ? 'selected' : ''}" data-act="toggle-cross-id" data-id="${Utils.esc(it.id)}">${Utils.esc(label)}</span>`;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        },
+
+        updateSearchResults() {
+          const crossArea = document.getElementById('cross-panel-area');
+          if (crossArea && State.crossOpen) {
+            crossArea.innerHTML = this.renderCrossPanelHTML();
+          }
+
+          const area = document.getElementById('search-results-area');
+          if (!area) return;
+
+          if (Repo.specimens.length === 0 && Repo.media.length === 0) {
+            area.innerHTML = '';
+            return;
+          }
+
+          // 若正在使用多項交叉對照且有選取項目
+          if (State.crossOpen && State.crossSelectedIds.length > 0) {
+            area.innerHTML = this.crossResultHTML();
+            return;
+          }
+
+          if (State.viewMode === 'list') {
+            area.innerHTML = this.bidirectionalListHTML();
+            return;
+          }
+
+          area.innerHTML = this.cardResultsHTML();
+        },
+
+        crossResultHTML() {
+          const isSp = State.direction === 'sp2md';
+          const selected = State.crossSelectedIds
+            .map(id => isSp ? Repo.getSpecimenById(id) : Repo.getMediaById(id))
+            .filter(Boolean);
+
+          // 計算被對應項目的出現次數（聯集 & 共同交集）
+          const counterMap = new Map();
+          selected.forEach(item => {
+            const links = isSp
+              ? Repo.getRelationsForSpecimen(item.id, State.showInactive)
+              : Repo.getRelationsForMedia(item.id, State.showInactive);
+            links.forEach(({ rel, media, specimen }) => {
+              const target = isSp ? media : specimen;
+              if (!counterMap.has(target.id)) counterMap.set(target.id, { target, matchedSources: [] });
+              counterMap.get(target.id).matchedSources.push({ item, rel });
+            });
+          });
+
+          const summaryRows = Array.from(counterMap.values()).sort((a, b) => b.matchedSources.length - a.matchedSources.length);
+
+          return `
+            <div class="card">
+              <h3 class="section-title">交叉比對彙整（已選 ${selected.length} 項${isSp ? '檢體' : '培養基'}）</h3>
+              ${summaryRows.length === 0 ? '<div class="notice-box">所選項目目前皆無對應關係。</div>' : `
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>${isSp ? '對應培養基' : '對應檢體'}</th>
+                        <th>符合數</th>
+                        <th>對應明細</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${summaryRows.map(({ target, matchedSources }) => {
+                        const title = isSp
+                          ? `${target.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(target.abbreviation)}</span> ` : ''}${Utils.esc(target.name_zh || target.name_en)}`
+                          : `${Utils.esc(target.name_zh || target.name_en)}`;
+                        return `
+                          <tr>
+                            <td>
+                              <strong>${title}</strong>
+                              <div class="muted">${Utils.esc(target.name_en || '')}</div>
+                            </td>
+                            <td><span class="badge badge-confirmed">${matchedSources.length} / ${selected.length}</span></td>
+                            <td>
+                              ${matchedSources.map(({ item, rel }) => `
+                                <span class="badge ${Utils.statusInfo(rel.status).cls}" style="margin:2px;">
+                                  ${Utils.esc(isSp ? (item.name_zh || item.name_en) : (item.abbreviation || item.name_zh))}
+                                </span>
+                              `).join('')}
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              `}
+            </div>
+          `;
+        },
+
+        cardResultsHTML() {
+          const isSp = State.direction === 'sp2md';
+          const list = (isSp ? Repo.specimens : Repo.media).filter(item => {
+            if (!State.showInactive && item.status === 'inactive') return false;
+            return Utils.fuzzyMatch(State.query, isSp
+              ? [item.name_zh, item.name_en, item.category, item.description, item.notes]
+              : [item.abbreviation, item.name_zh, item.name_en, item.purpose, item.notes]
+            );
+          });
+
+          if (list.length === 0) {
+            // 若在另一方向找得到，給貼心切換提示
+            const otherList = (isSp ? Repo.media : Repo.specimens).filter(item => {
+              if (!State.showInactive && item.status === 'inactive') return false;
+              return Utils.fuzzyMatch(State.query, isSp
+                ? [item.abbreviation, item.name_zh, item.name_en, item.purpose, item.notes]
+                : [item.name_zh, item.name_en, item.category, item.description, item.notes]
+              );
+            });
+            return `
+              <div class="card notice-box">
+                找不到符合「<strong>${Utils.esc(State.query)}</strong>」的${isSp ? '檢體' : '培養基'}。
+                ${otherList.length > 0 ? `
+                  <div style="margin-top:8px;">
+                    但在<strong>${isSp ? '培養基' : '檢體'}</strong>中找到 ${otherList.length} 筆符合項目：
+                    <button class="btn btn-sm btn-primary" data-act="set-dir" data-val="${isSp ? 'md2sp' : 'sp2md'}" type="button">
+                      切換為「${isSp ? '培養基 → 檢體' : '檢體 → 培養基'}」
+                    </button>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }
+
+          // 分組：有對應 vs 無對應
+          const withMatch = [];
+          const withoutMatch = [];
+          list.forEach(item => {
+            const links = isSp
+              ? Repo.getRelationsForSpecimen(item.id, State.showInactive)
+              : Repo.getRelationsForMedia(item.id, State.showInactive);
+            if (links.length > 0) withMatch.push({ item, links });
+            else withoutMatch.push({ item, links });
+          });
+
+          const renderCard = ({ item, links }, hasMatch) => {
+            const title = isSp
+              ? (item.name_zh || item.name_en)
+              : `${item.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(item.abbreviation)}</span> ` : ''}${Utils.esc(item.name_zh || item.name_en)}`;
+            const sub = [item.name_en, isSp ? item.category : item.purpose].filter(Boolean).join(' · ');
+
+            return `
+              <article class="result-card ${hasMatch ? '' : 'no-match'}">
+                <div class="row-between" style="align-items:flex-start;">
+                  <div>
+                    <h3 class="result-title">${isSp ? Utils.esc(title) : title}</h3>
+                    ${sub ? `<div class="result-sub">${Utils.esc(sub)}</div>` : ''}
+                  </div>
+                  ${Utils.statusBadge(item.status)}
+                </div>
+
+                ${item.notes ? `<div class="muted">備註：${Utils.esc(item.notes)}</div>` : ''}
+
+                ${hasMatch ? `
+                  <div class="media-pill-list">
+                    ${links.map(({ rel, media, specimen }) => {
+                      const target = isSp ? media : specimen;
+                      const label = isSp
+                        ? `${target.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(target.abbreviation)}</span> ` : ''}<strong>${Utils.esc(target.name_zh || target.name_en)}</strong>`
+                        : `<strong>${Utils.esc(target.name_zh || target.name_en)}</strong>`;
+                      return `
+                        <div class="media-item-row clickable-item"
+                             title="點擊切換查看此項目完整對照"
+                             data-act="jump-item"
+                             data-dir="${isSp ? 'md2sp' : 'sp2md'}"
+                             data-id="${Utils.esc(target.id)}">
+                          <div>
+                            <div>${label}</div>
+                            ${target.name_en && target.name_zh ? `<div class="muted">${Utils.esc(target.name_en)}</div>` : ''}
+                            ${rel.notes ? `<div class="muted">對照備註：${Utils.esc(rel.notes)}</div>` : ''}
+                          </div>
+                          ${Utils.statusBadge(rel.status)}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : `<div class="muted" style="padding:6px 0;">尚無對應${isSp ? '培養基' : '檢體'}（空白未標記）</div>`}
+              </article>
+            `;
+          };
+
+          return `
+            ${withMatch.length ? `
+              <div class="muted" style="margin-bottom:8px;">有對應關係（${withMatch.length} 筆）</div>
+              <div class="cards-grid" style="margin-bottom:18px;">
+                ${withMatch.map(x => renderCard(x, true)).join('')}
+              </div>
+            ` : ''}
+            ${withoutMatch.length ? `
+              <div class="muted" style="margin-bottom:8px;">無對應關係項目（${withoutMatch.length} 筆）</div>
+              <div class="cards-grid">
+                ${withoutMatch.map(x => renderCard(x, false)).join('')}
+              </div>
+            ` : ''}
+          `;
+        },
+
+        bidirectionalListHTML() {
+          const isSp = State.direction === 'sp2md';
+          if (State.listSelectedId) {
+            const item = isSp ? Repo.getSpecimenById(State.listSelectedId) : Repo.getMediaById(State.listSelectedId);
+            if (!item) { State.listSelectedId = null; return this.bidirectionalListHTML(); }
+            const links = isSp
+              ? Repo.getRelationsForSpecimen(item.id, State.showInactive)
+              : Repo.getRelationsForMedia(item.id, State.showInactive);
+
+            return `
+              <div class="card">
+                <div class="row-between" style="margin-bottom:12px;">
+                  <button class="btn btn-sm" data-act="list-back" type="button">← 返回${isSp ? '檢體' : '培養基'}列表</button>
+                  <button class="btn btn-sm" data-act="set-dir" data-val="${isSp ? 'md2sp' : 'sp2md'}" type="button">
+                    切換至${isSp ? '培養基' : '檢體'}列表
+                  </button>
+                </div>
+                <div class="row-between" style="align-items:flex-start; margin-bottom:12px;">
+                  <div>
+                    <h2 style="margin:0;font-size:20px;">
+                      ${!isSp && item.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(item.abbreviation)}</span> ` : ''}
+                      ${Utils.esc(item.name_zh || item.name_en)}
+                    </h2>
+                    <div class="muted">${Utils.esc(item.name_en || '')} ${item.category ? `· ${Utils.esc(item.category)}` : ''} ${item.purpose ? `· ${Utils.esc(item.purpose)}` : ''}</div>
+                    ${item.notes ? `<div class="muted" style="margin-top:4px;">備註：${Utils.esc(item.notes)}</div>` : ''}
+                  </div>
+                  ${Utils.statusBadge(item.status)}
+                </div>
+                <h3 class="section-title">對應之${isSp ? '培養基' : '檢體'}（${links.length} 筆，點擊項目可直接反查）</h3>
+                ${links.length === 0 ? '<div class="notice-box">目前無對應項目。</div>' : `
+                  <div class="list-grid">
+                    ${links.map(({ rel, media, specimen }) => {
+                      const target = isSp ? media : specimen;
+                      return `
+                        <button type="button" class="list-item-btn" data-act="jump-item" data-dir="${isSp ? 'md2sp' : 'sp2md'}" data-id="${Utils.esc(target.id)}">
+                          <div class="row-between">
+                            <strong>${!isSp ? '' : (target.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(target.abbreviation)}</span> ` : '')}${Utils.esc(target.name_zh || target.name_en)}</strong>
+                            ${Utils.statusBadge(rel.status)}
+                          </div>
+                          ${target.name_en ? `<div class="muted">${Utils.esc(target.name_en)}</div>` : ''}
+                          ${rel.notes ? `<div class="muted">備註：${Utils.esc(rel.notes)}</div>` : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+            `;
+          }
+
+          const items = (isSp ? Repo.specimens : Repo.media).filter(item => {
+            if (!State.showInactive && item.status === 'inactive') return false;
+            return Utils.fuzzyMatch(State.query, isSp
+              ? [item.name_zh, item.name_en, item.category]
+              : [item.abbreviation, item.name_zh, item.name_en]
+            );
+          });
+
+          if (!items.length) return '<div class="card notice-box">無符合項目。</div>';
+
+          return `
+            <div class="card">
+              <div class="muted" style="margin-bottom:10px;">點擊任一${isSp ? '檢體' : '培養基'}查看完整對照資料（共 ${items.length} 筆）：</div>
+              <div class="list-grid">
+                ${items.map(it => {
+                  const cnt = (isSp ? Repo.getRelationsForSpecimen(it.id, State.showInactive) : Repo.getRelationsForMedia(it.id, State.showInactive)).length;
+                  return `
+                    <button type="button" class="list-item-btn" data-act="list-pick" data-id="${Utils.esc(it.id)}">
+                      <div class="row-between">
+                        <strong>${!isSp && it.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(it.abbreviation)}</span> ` : ''}${Utils.esc(it.name_zh || it.name_en)}</strong>
+                        <span class="muted">${cnt} 對照</span>
+                      </div>
+                      <div class="muted">${Utils.esc(it.name_en || '')}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        },
+
+        /* ---------- 分頁 2：矩陣對照表（瀏覽★ + 勾選編輯☑） ---------- */
+        matrixPageHTML() {
+          return `
+            <div class="card">
+              <div class="row-between" style="margin-bottom:10px;">
+                <div class="row-gap">
+                  <div class="seg" role="tablist">
+                    <button class="seg-btn ${!State.matrixEditMode ? 'active' : ''}" data-act="matrix-mode" data-val="view" type="button">瀏覽模式 (★)</button>
+                    <button class="seg-btn ${State.matrixEditMode ? 'active' : ''}" data-act="matrix-mode" data-val="edit" type="button">勾選編輯模式 (☑)</button>
+                  </div>
+                  ${State.matrixEditMode ? `
+                    <span class="muted">新增勾選預設為：</span>
+                    <select id="matrix-default-status" class="select" style="padding:4px 8px;">
+                      <option value="pending" ${State.matrixDefaultStatus === 'pending' ? 'selected' : ''}>待確認</option>
+                      <option value="confirmed" ${State.matrixDefaultStatus === 'confirmed' ? 'selected' : ''}>已確認</option>
+                    </select>
+                  ` : `
+                    <span class="muted">提示：點擊格內 ★ 可編輯備註／來源與確認狀態</span>
+                  `}
+                </div>
+                <div class="row-gap">
+                  <span class="badge badge-confirmed">★ 已確認</span>
+                  <span class="badge badge-pending">★? 待確認</span>
+                </div>
+              </div>
+
+              <div class="row-gap" style="margin-bottom:12px;">
+                <input id="matrix-filter-sp" type="search" class="input" placeholder="篩選檢體..." value="${Utils.esc(State.matrixFilterSp)}">
+                <input id="matrix-filter-md" type="search" class="input" placeholder="篩選培養基 / 縮寫..." value="${Utils.esc(State.matrixFilterMd)}">
+                <select id="matrix-filter-status" class="select">
+                  <option value="all" ${State.matrixFilterStatus === 'all' ? 'selected' : ''}>全部對照狀態</option>
+                  <option value="confirmed" ${State.matrixFilterStatus === 'confirmed' ? 'selected' : ''}>僅顯示已確認</option>
+                  <option value="pending" ${State.matrixFilterStatus === 'pending' ? 'selected' : ''}>僅顯示待確認</option>
+                </select>
+              </div>
+
+              <div id="matrix-table-wrap"></div>
+            </div>
+          `;
+        },
+
+        updateMatrixTable() {
+          const wrap = document.getElementById('matrix-table-wrap');
+          if (!wrap) return;
+
+          const specimens = Repo.specimens.filter(s => s.status !== 'inactive' && Utils.fuzzyMatch(State.matrixFilterSp, [s.name_zh, s.name_en, s.category]));
+          const media = Repo.media.filter(m => m.status !== 'inactive' && Utils.fuzzyMatch(State.matrixFilterMd, [m.abbreviation, m.name_zh, m.name_en]));
+
+          if (!Repo.specimens.length || !Repo.media.length) {
+            wrap.innerHTML = `<div class="notice-box">請先在「檢體 / 培養基」或「匯入匯出」建立至少一筆檢體與一筆培養基，即可顯示矩陣對照表。</div>`;
+            return;
+          }
+          if (!specimens.length || !media.length) {
+            wrap.innerHTML = `<div class="notice-box">篩選條件下沒有符合的檢體或培養基。</div>`;
+            return;
+          }
+
+          wrap.innerHTML = `
+            <div class="matrix-wrap">
+              <table class="matrix-table">
+                <thead>
+                  <tr>
+                    <th>檢體名稱 ＼ 培養基</th>
+                    ${media.map(m => `
+                      <th title="${Utils.esc((m.name_zh || '') + ' ' + (m.name_en || ''))}">
+                        <div>${Utils.esc(m.abbreviation || m.name_zh || m.name_en)}</div>
+                        ${m.abbreviation && m.name_zh ? `<div class="muted" style="font-size:11px;font-weight:400;">${Utils.esc(m.name_zh)}</div>` : ''}
+                      </th>
+                    `).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${specimens.map(s => `
+                    <tr>
+                      <th>
+                        <div>${Utils.esc(s.name_zh || s.name_en)}</div>
+                        ${s.name_zh && s.name_en ? `<div class="muted" style="font-size:11px;font-weight:400;">${Utils.esc(s.name_en)}</div>` : ''}
+                      </th>
+                      ${media.map(m => {
+                        const rel = Repo.getRelationship(s.id, m.id);
+                        const isActive = rel && rel.is_active !== false && rel.status !== 'inactive';
+                        const visibleByStatus = State.matrixFilterStatus === 'all' || (isActive && rel.status === State.matrixFilterStatus);
+
+                        if (State.matrixEditMode) {
+                          return `
+                            <td>
+                              <input type="checkbox"
+                                data-act="matrix-toggle"
+                                data-sp="${Utils.esc(s.id)}"
+                                data-md="${Utils.esc(m.id)}"
+                                ${isActive ? 'checked' : ''}
+                                title="${Utils.esc((s.name_zh || s.name_en) + ' × ' + (m.abbreviation || m.name_zh))}">
+                              ${isActive ? `<div style="font-size:11px;cursor:pointer;color:var(--primary);" data-act="edit-rel" data-sp="${Utils.esc(s.id)}" data-md="${Utils.esc(m.id)}">${rel.status === 'pending' ? '待確認' : '詳細'}</div>` : ''}
+                            </td>
+                          `;
+                        }
+
+                        if (!isActive || !visibleByStatus) {
+                          return `<td class="muted" style="cursor:pointer;" data-act="edit-rel" data-sp="${Utils.esc(s.id)}" data-md="${Utils.esc(m.id)}" title="點擊建立或查看">—</td>`;
+                        }
+                        const isPending = rel.status === 'pending';
+                        return `
+                          <td class="${isPending ? 'matrix-cell-pending' : 'matrix-cell-active'}"
+                              data-act="edit-rel"
+                              data-sp="${Utils.esc(s.id)}"
+                              data-md="${Utils.esc(m.id)}"
+                              title="${Utils.esc((isPending ? '[待確認] ' : '[已確認] ') + (rel.notes || '點擊編輯備註/狀態'))}">
+                            ${isPending ? '★?' : '★'}
+                          </td>
+                        `;
+                      }).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        },
+
+        /* ---------- 分頁 3：檢體與培養基管理 ---------- */
+        managePageHTML() {
+          const isSp = State.manageSubTab === 'specimens';
+          const categories = Array.from(new Set(Repo.specimens.map(s => s.category).filter(Boolean)));
+
+          return `
+            <div class="card">
+              <div class="row-between" style="margin-bottom:12px;">
+                <div class="seg" role="tablist">
+                  <button class="seg-btn ${isSp ? 'active' : ''}" data-act="manage-tab" data-val="specimens" type="button">檢體清單 (${Repo.specimens.length})</button>
+                  <button class="seg-btn ${!isSp ? 'active' : ''}" data-act="manage-tab" data-val="media" type="button">培養基清單 (${Repo.media.length})</button>
+                </div>
+                <button class="btn btn-primary" data-act="${isSp ? 'new-sp' : 'new-md'}" type="button">
+                  + 新增${isSp ? '檢體' : '培養基'}
+                </button>
+              </div>
+
+              <div class="row-gap" style="margin-bottom:12px;">
+                <input id="manage-search" type="search" class="input" style="flex:1;min-width:220px;" placeholder="搜尋${isSp ? '檢體中英文名稱或分類' : '培養基縮寫或中英文名稱'}..." value="${Utils.esc(State.manageQuery)}">
+                ${isSp ? `
+                  <select id="manage-cat" class="select">
+                    <option value="">全部分類</option>
+                    ${categories.map(c => `<option value="${Utils.esc(c)}" ${State.manageCategory === c ? 'selected' : ''}>${Utils.esc(c)}</option>`).join('')}
+                  </select>
+                ` : ''}
+              </div>
+
+              <div id="manage-table-wrap"></div>
+            </div>
+          `;
+        },
+
+        updateManageTable() {
+          const wrap = document.getElementById('manage-table-wrap');
+          if (!wrap) return;
+          const isSp = State.manageSubTab === 'specimens';
+
+          if (isSp) {
+            const rows = Repo.specimens.filter(s => {
+              if (State.manageCategory && s.category !== State.manageCategory) return false;
+              return Utils.fuzzyMatch(State.manageQuery, [s.name_zh, s.name_en, s.category, s.notes]);
+            });
+            if (!rows.length) {
+              wrap.innerHTML = `<div class="notice-box">目前沒有符合的檢體資料，請點右上角「+ 新增檢體」。</div>`;
+              return;
+            }
+            wrap.innerHTML = `
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>檢體名稱（中 / 英）</th>
+                      <th>分類</th>
+                      <th>備註</th>
+                      <th>狀態</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows.map(s => `
+                      <tr>
+                        <td>
+                          <strong>${Utils.esc(s.name_zh || '—')}</strong>
+                          ${s.name_en ? `<div class="muted">${Utils.esc(s.name_en)}</div>` : ''}
+                        </td>
+                        <td>${Utils.esc(s.category || '—')}</td>
+                        <td class="muted">${Utils.esc(s.notes || s.description || '—')}</td>
+                        <td>${Utils.statusBadge(s.status)}</td>
+                        <td style="white-space:nowrap;">
+                          <button class="btn btn-sm" data-act="edit-sp" data-id="${Utils.esc(s.id)}" type="button">編輯</button>
+                          <button class="btn btn-sm btn-danger" data-act="del-sp" data-id="${Utils.esc(s.id)}" type="button">刪除</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          } else {
+            const rows = Repo.media.filter(m => Utils.fuzzyMatch(State.manageQuery, [m.abbreviation, m.name_zh, m.name_en, m.purpose, m.notes]));
+            if (!rows.length) {
+              wrap.innerHTML = `<div class="notice-box">目前沒有符合的培養基資料，請點右上角「+ 新增培養基」。</div>`;
+              return;
+            }
+            wrap.innerHTML = `
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>縮寫</th>
+                      <th>培養基名稱（中 / 英）</th>
+                      <th>用途 / 備註</th>
+                      <th>狀態</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows.map(m => `
+                      <tr>
+                        <td>${m.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(m.abbreviation)}</span>` : '—'}</td>
+                        <td>
+                          <strong>${Utils.esc(m.name_zh || '—')}</strong>
+                          ${m.name_en ? `<div class="muted">${Utils.esc(m.name_en)}</div>` : ''}
+                        </td>
+                        <td class="muted">${Utils.esc([m.purpose, m.notes].filter(Boolean).join('；') || '—')}</td>
+                        <td>${Utils.statusBadge(m.status)}</td>
+                        <td style="white-space:nowrap;">
+                          <button class="btn btn-sm" data-act="edit-md" data-id="${Utils.esc(m.id)}" type="button">編輯</button>
+                          <button class="btn btn-sm btn-danger" data-act="del-md" data-id="${Utils.esc(m.id)}" type="button">刪除</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          }
+        },
+
+        /* ---------- 分頁 4：匯入匯出與備份 ---------- */
+        ioPageHTML() {
+          const xlsxStatus = global.XLSX
+            ? '<span class="badge badge-confirmed">Excel 引擎 (SheetJS) 已就緒</span>'
+            : '<span class="badge badge-pending">離線或載入中：支援 CSV / JSON，連網可啟用 .xlsx</span>';
+
+          return `
+            <div class="card">
+              <div class="row-between" style="margin-bottom:10px;">
+                <h2 class="section-title" style="margin:0;">匯出與範本下載</h2>
+                ${xlsxStatus}
+              </div>
+              <div class="row-gap">
+                <button class="btn btn-primary" data-act="export-xlsx" type="button">匯出 Excel (.xlsx / .csv)</button>
+                <button class="btn" data-act="export-json" type="button">匯出 JSON 完整備份</button>
+                <button class="btn" data-act="export-template" type="button">下載空白紙本建檔範本</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="section-title">匯入 Excel / CSV / JSON（含匯入前預覽與檢查）</h2>
+              <p class="muted" style="margin-top:0;">
+                支援：1. 完整 JSON 備份還原；2. 結構化 Excel（含 <code>Specimens</code>、<code>CultureMedia</code>、<code>Relationships</code> 頁籤）；3. 紙本矩陣 Excel/CSV（以 <code>★</code> 代表已確認、<code>?</code> 代表待確認、空白代表無對應）。
+              </p>
+              <div class="row-gap">
+                <input id="import-file-input" type="file" accept=".xlsx,.xls,.csv,.json" class="input">
+              </div>
+              <div id="import-preview-area" style="margin-top:14px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="row-between" style="margin-bottom:10px;">
+                <h2 class="section-title" style="margin:0;">資料庫狀態與修改紀錄</h2>
+                <span class="muted">儲存引擎：${Utils.esc(Repo.engineName)} ｜ 資料版本 v${Repo.meta.dataVersion || 1}</span>
+              </div>
+              ${(Repo.meta.logs && Repo.meta.logs.length) ? `
+                <ul class="muted" style="margin:0 0 14px;padding-left:18px;max-height:150px;overflow-y:auto;">
+                  ${Repo.meta.logs.map(l => `<li>${Utils.esc(Utils.formatTime(l.time))} — ${Utils.esc(l.action)}</li>`).join('')}
+                </ul>
+              ` : '<p class="muted">尚無異動紀錄。</p>'}
+              <div class="row-gap">
+                <button class="btn btn-sm btn-danger" data-act="reset-all" type="button">清空所有資料庫資料</button>
+              </div>
+            </div>
+          `;
+        },
+
+        updateImportPreviewUI() {
+          const area = document.getElementById('import-preview-area');
+          if (!area) return;
+          const p = State.importPreview;
+          if (!p) { area.innerHTML = ''; return; }
+
+          const hasErrors = p.errors && p.errors.length > 0;
+          area.innerHTML = `
+            <div class="notice-box ${hasErrors ? 'notice-warn' : ''}">
+              <div class="row-between" style="margin-bottom:8px;">
+                <strong>預覽檔案：${Utils.esc(p.filename)}（格式：${Utils.esc(p.format)}）</strong>
+                <button class="btn btn-sm" data-act="cancel-import" type="button">取消預覽</button>
+              </div>
+              <div class="row-gap" style="margin-bottom:8px;">
+                <span>檢體：<strong>${p.specimens.length}</strong> 筆</span>
+                <span>培養基：<strong>${p.media.length}</strong> 筆</span>
+                <span>對照關係：<strong>${p.relationships.length}</strong> 筆</span>
+              </div>
+
+              ${hasErrors ? `
+                <div style="color:var(--danger);margin-bottom:8px;">
+                  <strong>格式錯誤（已中止寫入，原資料庫安全未更動）：</strong>
+                  <ul style="margin:4px 0;padding-left:18px;">
+                    ${p.errors.map(e => `<li>${Utils.esc(e)}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+
+              ${p.warnings && p.warnings.length ? `
+                <div style="color:#92400e;margin-bottom:8px;">
+                  <strong>提醒事項（${p.warnings.length} 項）：</strong>
+                  <ul style="margin:4px 0;padding-left:18px;max-height:110px;overflow-y:auto;">
+                    ${p.warnings.map(w => `<li>${Utils.esc(w)}</li>`).join('')}
+                  </ul>
+                </div>
+              ` : ''}
+
+              ${!hasErrors ? `
+                <div class="row-gap" style="margin-top:10px;">
+                  <button class="btn btn-primary" data-act="confirm-import-merge" type="button">確認匯入（合併至現有資料）</button>
+                  ${p.canOverwrite ? `<button class="btn btn-danger" data-act="confirm-import-overwrite" type="button">確認完整還原（覆蓋現有資料）</button>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }
+      };
+
+      /* ======================================================================
+         7. 彈窗表單 (Modals)
+         ====================================================================== */
+      const Modals = {
+        open(html) {
+          const bd = document.getElementById('modal-backdrop');
+          const body = document.getElementById('modal-body');
+          body.innerHTML = html;
+          bd.hidden = false;
+        },
+        close() {
+          document.getElementById('modal-backdrop').hidden = true;
+        },
+        openSpecimen(id) {
+          const s = id ? Repo.getSpecimenById(id) : {};
+          this.open(`
+            <h3 class="section-title">${id ? '編輯檢體' : '新增檢體'}</h3>
+            <form id="form-specimen">
+              <input type="hidden" name="id" value="${Utils.esc(s.id || '')}">
+              <div class="form-group">
+                <label class="form-label">中文名稱 *</label>
+                <input class="input form-control" name="name_zh" value="${Utils.esc(s.name_zh || '')}" placeholder="例如：血液（請依紙本文件填寫）">
+              </div>
+              <div class="form-group">
+                <label class="form-label">英文名稱</label>
+                <input class="input form-control" name="name_en" value="${Utils.esc(s.name_en || '')}" placeholder="例如：Blood">
+              </div>
+              <div class="form-group">
+                <label class="form-label">分類</label>
+                <input class="input form-control" name="category" value="${Utils.esc(s.category || '')}" placeholder="例如：無菌體液、呼吸道檢體">
+              </div>
+              <div class="form-group">
+                <label class="form-label">說明／備註</label>
+                <textarea class="textarea" name="notes">${Utils.esc(s.notes || '')}</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">確認狀態</label>
+                <select class="select form-control" name="status">
+                  <option value="confirmed" ${s.status === 'confirmed' ? 'selected' : ''}>已確認</option>
+                  <option value="pending" ${!s.status || s.status === 'pending' ? 'selected' : ''}>待確認</option>
+                  <option value="inactive" ${s.status === 'inactive' ? 'selected' : ''}>已停用</option>
+                </select>
+              </div>
+              <div class="row-gap" style="justify-content:flex-end;">
+                <button type="button" class="btn" data-act="close-modal">取消</button>
+                <button type="submit" class="btn btn-primary">儲存</button>
+              </div>
+            </form>
+          `);
+        },
+        openMedia(id) {
+          const m = id ? Repo.getMediaById(id) : {};
+          this.open(`
+            <h3 class="section-title">${id ? '編輯培養基' : '新增培養基'}</h3>
+            <form id="form-media">
+              <input type="hidden" name="id" value="${Utils.esc(m.id || '')}">
+              <div class="form-group">
+                <label class="form-label">原始培養基縮寫 *</label>
+                <input class="input form-control" name="abbreviation" value="${Utils.esc(m.abbreviation || '')}" placeholder="請保留原始文件縮寫">
+              </div>
+              <div class="form-group">
+                <label class="form-label">中文名稱</label>
+                <input class="input form-control" name="name_zh" value="${Utils.esc(m.name_zh || '')}">
+              </div>
+              <div class="form-group">
+                <label class="form-label">英文名稱</label>
+                <input class="input form-control" name="name_en" value="${Utils.esc(m.name_en || '')}">
+              </div>
+              <div class="form-group">
+                <label class="form-label">臨床用途（僅於有可靠來源時填寫）</label>
+                <input class="input form-control" name="purpose" value="${Utils.esc(m.purpose || '')}">
+              </div>
+              <div class="form-group">
+                <label class="form-label">備註</label>
+                <textarea class="textarea" name="notes">${Utils.esc(m.notes || '')}</textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">確認狀態</label>
+                <select class="select form-control" name="status">
+                  <option value="confirmed" ${m.status === 'confirmed' ? 'selected' : ''}>已確認</option>
+                  <option value="pending" ${!m.status || m.status === 'pending' ? 'selected' : ''}>待確認</option>
+                  <option value="inactive" ${m.status === 'inactive' ? 'selected' : ''}>已停用</option>
+                </select>
+              </div>
+              <div class="row-gap" style="justify-content:flex-end;">
+                <button type="button" class="btn" data-act="close-modal">取消</button>
+                <button type="submit" class="btn btn-primary">儲存</button>
+              </div>
+            </form>
+          `);
+        },
+        openRelationship(spId, mdId) {
+          const sp = Repo.getSpecimenById(spId);
+          const md = Repo.getMediaById(mdId);
+          if (!sp || !md) return;
+          const rel = Repo.getRelationship(spId, mdId);
+          this.open(`
+            <h3 class="section-title">編輯對照關係</h3>
+            <p class="muted" style="margin-top:0;">
+              <strong>檢體：</strong>${Utils.esc(sp.name_zh || sp.name_en)}<br>
+              <strong>培養基：</strong>${Utils.esc((md.abbreviation ? `[${md.abbreviation}] ` : '') + (md.name_zh || md.name_en))}
+            </p>
+            <form id="form-rel">
+              <input type="hidden" name="specimen_id" value="${Utils.esc(spId)}">
+              <input type="hidden" name="media_id" value="${Utils.esc(mdId)}">
+              <div class="form-group">
+                <label class="form-label">對照狀態</label>
+                <select class="select form-control" name="status">
+                  <option value="confirmed" ${rel && rel.status === 'confirmed' ? 'selected' : ''}>已確認（★）</option>
+                  <option value="pending" ${!rel || rel.status === 'pending' ? 'selected' : ''}>待確認（★?）</option>
+                  <option value="inactive" ${rel && rel.status === 'inactive' ? 'selected' : ''}>已停用</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">資料來源（如：作業標準第 X 頁）</label>
+                <input class="input form-control" name="source" value="${Utils.esc((rel && rel.source) || '')}">
+              </div>
+              <div class="form-group">
+                <label class="form-label">對照備註</label>
+                <textarea class="textarea" name="notes">${Utils.esc((rel && rel.notes) || '')}</textarea>
+              </div>
+              <div class="row-between">
+                ${rel ? `<button type="button" class="btn btn-danger" data-act="remove-rel" data-sp="${Utils.esc(spId)}" data-md="${Utils.esc(mdId)}">移除此對應</button>` : '<span></span>'}
+                <div class="row-gap">
+                  <button type="button" class="btn" data-act="close-modal">取消</button>
+                  <button type="submit" class="btn btn-primary">儲存</button>
+                </div>
+              </div>
+            </form>
+          `);
+        }
+      };
+
+      /* ======================================================================
+         8. 控制器與事件綁定 (App)
+         ====================================================================== */
+      const App = {
+        bindEvents() {
+          // 頂部導覽切換
+          document.querySelectorAll('.nav-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+              State.activeTab = btn.getAttribute('data-tab');
+              Views.renderPage();
+            });
+          });
+
+          const main = document.getElementById('app-main');
+
+          // 點擊事件委派
+          main.addEventListener('click', async (e) => {
+            const target = e.target.closest('[data-act]');
+            if (!target) return;
+            const act = target.getAttribute('data-act');
+            const val = target.getAttribute('data-val');
+            const id = target.getAttribute('data-id');
+
+            if (act === 'goto-tab') {
+              State.activeTab = val;
+              Views.renderPage();
+            } else if (act === 'set-dir') {
+              State.direction = val;
+              State.listSelectedId = null;
+              State.crossSelectedIds = [];
+              Views.renderPage();
+            } else if (act === 'set-mode') {
+              State.viewMode = val;
+              State.listSelectedId = null;
+              Views.renderPage();
+            } else if (act === 'toggle-cross') {
+              State.crossOpen = !State.crossOpen;
+              Views.renderPage();
+            } else if (act === 'clear-cross') {
+              State.crossSelectedIds = [];
+              Views.updateSearchResults();
+            } else if (act === 'toggle-cross-id') {
+              const idx = State.crossSelectedIds.indexOf(id);
+              if (idx >= 0) State.crossSelectedIds.splice(idx, 1);
+              else State.crossSelectedIds.push(id);
+              Views.updateSearchResults();
+            } else if (act === 'list-pick') {
+              State.listSelectedId = id;
+              Views.updateSearchResults();
+            } else if (act === 'list-back') {
+              State.listSelectedId = null;
+              Views.updateSearchResults();
+            } else if (act === 'jump-item') {
+              State.direction = target.getAttribute('data-dir');
+              State.viewMode = 'list';
+              State.listSelectedId = id;
+              State.crossOpen = false;
+              Views.renderPage();
+            } else if (act === 'load-trial') {
+              await Repo.loadTrialSample();
+              Utils.toast('已載入介面試用範例（全部標記為待確認）');
+              Views.renderPage();
+            } else if (act === 'clear-trial') {
+              await Repo.clearTrialSample();
+              Utils.toast('已清除試用範例資料');
+              Views.renderPage();
+            } else if (act === 'matrix-mode') {
+              State.matrixEditMode = (val === 'edit');
+              Views.renderPage();
+            } else if (act === 'edit-rel') {
+              Modals.openRelationship(target.getAttribute('data-sp'), target.getAttribute('data-md'));
+            } else if (act === 'manage-tab') {
+              State.manageSubTab = val;
+              State.manageQuery = '';
+              State.manageCategory = '';
+              Views.renderPage();
+            } else if (act === 'new-sp') {
+              Modals.openSpecimen(null);
+            } else if (act === 'edit-sp') {
+              Modals.openSpecimen(id);
+            } else if (act === 'del-sp') {
+              if (global.confirm('確定刪除此檢體及所有關聯的對照紀錄？')) {
+                await Repo.deleteSpecimen(id);
+                Utils.toast('已刪除檢體');
+                Views.renderPage();
+              }
+            } else if (act === 'new-md') {
+              Modals.openMedia(null);
+            } else if (act === 'edit-md') {
+              Modals.openMedia(id);
+            } else if (act === 'del-md') {
+              if (global.confirm('確定刪除此培養基及所有關聯的對照紀錄？')) {
+                await Repo.deleteMedia(id);
+                Utils.toast('已刪除培養基');
+                Views.renderPage();
+              }
+            } else if (act === 'export-xlsx') {
+              IO.exportExcelOrTemplate(false);
+            } else if (act === 'export-template') {
+              IO.exportExcelOrTemplate(true);
+            } else if (act === 'export-json') {
+              IO.exportJSON();
+            } else if (act === 'cancel-import') {
+              State.importPreview = null;
+              Views.updateImportPreviewUI();
+            } else if (act === 'confirm-import-merge' && State.importPreview) {
+              await Repo.mergeImported(State.importPreview);
+              State.importPreview = null;
+              Utils.toast('已成功合併寫入資料庫');
+              Views.renderPage();
+            } else if (act === 'confirm-import-overwrite' && State.importPreview) {
+              if (global.confirm('警告：此操作將以備份檔完全覆蓋目前資料庫，確定繼續？')) {
+                const p = State.importPreview;
+                await Repo.replaceAll(p.specimens, p.media, p.relationships, `JSON 完整還原：${p.filename}`);
+                State.importPreview = null;
+                Utils.toast('已完成完整備份還原');
+                Views.renderPage();
+              }
+            } else if (act === 'reset-all') {
+              const check = global.prompt('此操作將永久清空所有資料！請輸入 DELETE 以確認清空：');
+              if (check === 'DELETE') {
+                await Repo.replaceAll([], [], [], '手動清空所有資料庫資料');
+                Utils.toast('已清空所有資料');
+                Views.renderPage();
+              }
+            }
+          });
+
+          // 即時搜尋輸入（僅更新局部結果區，保留游標與中文輸入法組字狀態）
+          main.addEventListener('input', (e) => {
+            const el = e.target;
+            if (el.id === 'main-search-input') {
+              State.query = el.value;
+              Views.updateSearchResults();
+            } else if (el.id === 'matrix-filter-sp') {
+              State.matrixFilterSp = el.value;
+              Views.updateMatrixTable();
+            } else if (el.id === 'matrix-filter-md') {
+              State.matrixFilterMd = el.value;
+              Views.updateMatrixTable();
+            } else if (el.id === 'manage-search') {
+              State.manageQuery = el.value;
+              Views.updateManageTable();
+            }
+          });
+
+          // 勾選框與下拉選單變更
+          main.addEventListener('change', async (e) => {
+            const el = e.target;
+            if (el.id === 'chk-show-inactive') {
+              State.showInactive = el.checked;
+              Views.updateSearchResults();
+            } else if (el.id === 'matrix-default-status') {
+              State.matrixDefaultStatus = el.value;
+            } else if (el.id === 'matrix-filter-status') {
+              State.matrixFilterStatus = el.value;
+              Views.updateMatrixTable();
+            } else if (el.id === 'manage-cat') {
+              State.manageCategory = el.value;
+              Views.updateManageTable();
+            } else if (el.getAttribute('data-act') === 'matrix-toggle') {
+              const spId = el.getAttribute('data-sp');
+              const mdId = el.getAttribute('data-md');
+              if (el.checked) {
+                await Repo.saveRelationship({
+                  specimen_id: spId,
+                  media_id: mdId,
+                  is_active: true,
+                  status: State.matrixDefaultStatus,
+                  source: '矩陣勾選編輯'
+                });
+                Utils.toast('已建立對照關係');
+              } else {
+                await Repo.removeRelationship(spId, mdId);
+                Utils.toast('已移除對照關係');
+              }
+              Views.updateHeaderStats();
+              Views.updateMatrixTable();
+            } else if (el.id === 'import-file-input' && el.files && el.files[0]) {
+              State.importPreview = await IO.parseFile(el.files[0]);
+              Views.updateImportPreviewUI();
+              el.value = '';
+            }
+          });
+
+          // 彈窗互動與表單送出
+          const modalBackdrop = document.getElementById('modal-backdrop');
+          modalBackdrop.addEventListener('click', async (e) => {
+            if (e.target === modalBackdrop || e.target.closest('[data-act="close-modal"]')) {
+              Modals.close();
+              return;
+            }
+            const rm = e.target.closest('[data-act="remove-rel"]');
+            if (rm) {
+              await Repo.removeRelationship(rm.getAttribute('data-sp'), rm.getAttribute('data-md'));
+              Modals.close();
+              Utils.toast('已移除對照關係');
+              Views.renderPage();
+            }
+          });
+
+          modalBackdrop.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const data = Object.fromEntries(fd.entries());
+
+            if (e.target.id === 'form-specimen') {
+              if (!data.name_zh.trim() && !data.name_en.trim()) {
+                Utils.toast('請至少填寫檢體中文或英文名稱');
+                return;
+              }
+              await Repo.saveSpecimen(data);
+              Modals.close();
+              Utils.toast('已儲存檢體資料');
+              Views.renderPage();
+            } else if (e.target.id === 'form-media') {
+              if (!data.abbreviation.trim() && !data.name_zh.trim() && !data.name_en.trim()) {
+                Utils.toast('請至少填寫培養基縮寫或名稱');
+                return;
+              }
+              await Repo.saveMedia(data);
+              Modals.close();
+              Utils.toast('已儲存培養基資料');
+              Views.renderPage();
+            } else if (e.target.id === 'form-rel') {
+              await Repo.saveRelationship({
+                specimen_id: data.specimen_id,
+                media_id: data.media_id,
+                status: data.status,
+                is_active: data.status !== 'inactive',
+                source: data.source,
+                notes: data.notes
+              });
+              Modals.close();
+              Utils.toast('已更新對照關係');
+              Views.renderPage();
+            }
+          });
+
+          // 快捷鍵：按 / 聚焦搜尋框，按 Esc 關閉彈窗
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modalBackdrop.hidden) {
+              Modals.close();
+              return;
+            }
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+            e.preventDefault();
+            if (State.activeTab !== 'search') {
+              State.activeTab = 'search';
+              Views.renderPage();
+            }
+            const input = document.getElementById('main-search-input');
+            if (input) input.focus();
+          });
+        },
+
+        async init() {
+          await Repo.init();
+          this.bindEvents();
+          Views.renderPage();
+          IO.loadXlsxCDN();
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', () => App.init());
+    })(window);
+  </script>
+</body>
+</html>
