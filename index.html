@@ -118,7 +118,7 @@
     .container {
       max-width: 1280px;
       margin: 0 auto;
-      padding: 18px 16px 64px;
+      padding: 18px 16px 32px;
     }
 
     .card {
@@ -205,6 +205,15 @@
     }
     .btn-primary:hover { background: var(--primary-hover); }
 
+    .btn-confirm {
+      background: var(--ok-bg);
+      border-color: #86efac;
+      color: var(--ok-text);
+    }
+    .btn-confirm:hover {
+      background: #bbf7d0;
+    }
+
     .btn-danger {
       background: #fff;
       border-color: #fecaca;
@@ -243,24 +252,40 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
     }
 
-    /* 標籤與狀態 */
+    /* 標籤與一鍵切換狀態鈕 */
     .badge {
       display: inline-flex;
       align-items: center;
+      gap: 4px;
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
+      border: 1px solid transparent;
+      font-family: inherit;
     }
 
     .badge-confirmed { background: var(--ok-bg); color: var(--ok-text); }
-    .badge-pending { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-pending { background: var(--warn-bg); color: var(--warn-text); border-color: #fcd34d; }
     .badge-inactive { background: var(--off-bg); color: var(--off-text); }
     .badge-abbr {
       background: var(--primary-soft);
       color: var(--primary-hover);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    button.status-toggle {
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    button.status-toggle:hover {
+      filter: brightness(0.94);
+    }
+
+    button.status-toggle:active {
+      transform: scale(0.97);
     }
 
     .muted { color: var(--text-muted); font-size: 13px; }
@@ -319,7 +344,7 @@
 
     .clickable-item {
       cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease;
+      transition: background 0.12s ease;
     }
 
     .clickable-item:hover {
@@ -382,7 +407,7 @@
     /* 矩陣對照表（固定表頭 + 固定左側欄） */
     .matrix-wrap {
       width: 100%;
-      max-height: 62vh;
+      max-height: 64vh;
       overflow: auto;
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
@@ -505,7 +530,7 @@
     }
     .form-control { width: 100%; }
 
-    /* 注意框與頁尾 */
+    /* 注意框與 Toast */
     .notice-box {
       padding: 14px;
       border-radius: var(--radius-sm);
@@ -520,24 +545,10 @@
       color: #78350f;
     }
 
-    .disclaimer-footer {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #fffbeb;
-      border-top: 1px solid #fde68a;
-      color: #78350f;
-      font-size: 12px;
-      padding: 7px 16px;
-      text-align: center;
-      z-index: 25;
-    }
-
     .toast-box {
       position: fixed;
       right: 16px;
-      bottom: 44px;
+      bottom: 16px;
       z-index: 60;
       display: flex;
       flex-direction: column;
@@ -579,10 +590,6 @@
 
   <main id="app-main" class="container"></main>
 
-  <footer class="disclaimer-footer">
-    <strong>提醒：</strong>本工具僅供查詢對照參考，<strong>不得取代實驗室標準作業程序（SOP）</strong>；空白欄位不代表存在對應關係，未確認資料標記為「待確認」。
-  </footer>
-
   <!-- 共用編輯彈窗 -->
   <div id="modal-backdrop" class="modal-backdrop" hidden>
     <div id="modal-body" class="modal" role="dialog" aria-modal="true"></div>
@@ -596,7 +603,7 @@
       'use strict';
 
       /* ======================================================================
-         1. 工具函式 (SML.Utils)
+         1. 工具函式 (Utils)
          ====================================================================== */
       const Utils = {
         uid(prefix) {
@@ -640,6 +647,15 @@
           const info = Utils.statusInfo(status);
           return `<span class="badge ${info.cls}">${info.label}</span>`;
         },
+        // 可直接點擊一鍵切換「待確認 ⇄ 已確認」的互動標籤
+        clickableStatus(status, actName, attrsHtml) {
+          const info = Utils.statusInfo(status);
+          const isPending = status === 'pending';
+          const isConfirmed = status === 'confirmed';
+          const text = isPending ? '待確認 ▸ 點此確認' : (isConfirmed ? '✓ 已確認' : info.label);
+          const hint = isPending ? '點擊立即設為「已確認」' : '點擊切換回「待確認」';
+          return `<button type="button" class="badge ${info.cls} status-toggle" data-act="${actName}" ${attrsHtml} title="${hint}">${text}</button>`;
+        },
         toast(msg) {
           const box = document.getElementById('toast-box');
           if (!box) return;
@@ -647,7 +663,7 @@
           el.className = 'toast';
           el.textContent = msg;
           box.appendChild(el);
-          setTimeout(() => el.remove(), 2800);
+          setTimeout(() => el.remove(), 2600);
         },
         downloadBlob(filename, content, mime) {
           const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
@@ -850,6 +866,29 @@
           return record;
         },
 
+        async toggleSpecimenStatus(id) {
+          const s = this.getSpecimenById(id);
+          if (!s) return null;
+          const next = s.status === 'confirmed' ? 'pending' : 'confirmed';
+          return this.saveSpecimen({ ...s, status: next });
+        },
+
+        async confirmSpecimens(ids) {
+          let count = 0;
+          for (const id of ids) {
+            const s = this.getSpecimenById(id);
+            if (s && s.status === 'pending') {
+              const updated = { ...s, status: 'confirmed', updated_at: Utils.nowISO() };
+              await this.adapter.put('specimens', updated);
+              const idx = this.specimens.findIndex(x => x.id === id);
+              if (idx >= 0) this.specimens[idx] = updated;
+              count++;
+            }
+          }
+          if (count > 0) await this.recordLog(`批次確認 ${count} 筆檢體`);
+          return count;
+        },
+
         async deleteSpecimen(id) {
           const target = this.getSpecimenById(id);
           await this.adapter.del('specimens', id);
@@ -885,6 +924,29 @@
           return record;
         },
 
+        async toggleMediaStatus(id) {
+          const m = this.getMediaById(id);
+          if (!m) return null;
+          const next = m.status === 'confirmed' ? 'pending' : 'confirmed';
+          return this.saveMedia({ ...m, status: next });
+        },
+
+        async confirmMediaList(ids) {
+          let count = 0;
+          for (const id of ids) {
+            const m = this.getMediaById(id);
+            if (m && m.status === 'pending') {
+              const updated = { ...m, status: 'confirmed', updated_at: Utils.nowISO() };
+              await this.adapter.put('media', updated);
+              const idx = this.media.findIndex(x => x.id === id);
+              if (idx >= 0) this.media[idx] = updated;
+              count++;
+            }
+          }
+          if (count > 0) await this.recordLog(`批次確認 ${count} 筆培養基`);
+          return count;
+        },
+
         async deleteMedia(id) {
           const target = this.getMediaById(id);
           await this.adapter.del('media', id);
@@ -913,8 +975,30 @@
           await this.adapter.put('relationships', record);
           const i = this.relationships.findIndex(r => r.id === record.id);
           if (i >= 0) this.relationships[i] = record; else this.relationships.push(record);
-          await this.recordLog(`更新對照關係（${record.status}）`);
+          await this.recordLog(`更新對照關係（${record.status === 'confirmed' ? '已確認' : record.status === 'pending' ? '待確認' : '停用'}）`);
           return record;
+        },
+
+        async toggleRelationshipStatus(spId, mdId) {
+          const rel = this.getRelationship(spId, mdId);
+          if (!rel) return null;
+          const next = rel.status === 'confirmed' ? 'pending' : 'confirmed';
+          return this.saveRelationship({ ...rel, status: next, is_active: true });
+        },
+
+        async confirmRelationships(rels) {
+          let count = 0;
+          for (const rel of rels) {
+            if (rel && rel.status === 'pending') {
+              const updated = { ...rel, status: 'confirmed', is_active: true, updated_at: Utils.nowISO() };
+              await this.adapter.put('relationships', updated);
+              const idx = this.relationships.findIndex(r => r.id === rel.id);
+              if (idx >= 0) this.relationships[idx] = updated;
+              count++;
+            }
+          }
+          if (count > 0) await this.recordLog(`批次確認 ${count} 筆對照關係`);
+          return count;
         },
 
         async removeRelationship(specimenId, mediaId) {
@@ -945,20 +1029,20 @@
         async loadTrialSample() {
           const now = Utils.nowISO();
           const sp = [
-            { id: 'demo_sp_1', name_zh: '[試用] 範例檢體 A', name_en: 'Sample Specimen A', category: '試用類別', description: '僅供介面功能測試（非臨床資料）', notes: '請於正式使用前清除或覆蓋', status: 'pending', created_at: now, updated_at: now },
-            { id: 'demo_sp_2', name_zh: '[試用] 範例檢體 B', name_en: 'Sample Specimen B', category: '試用類別', description: '僅供介面功能測試（非臨床資料）', notes: '', status: 'pending', created_at: now, updated_at: now },
-            { id: 'demo_sp_3', name_zh: '[試用] 範例檢體 C（無對應測試）', name_en: 'Sample Specimen C', category: '其他', description: '測試無對應項目的呈現方式', notes: '', status: 'pending', created_at: now, updated_at: now }
+            { id: 'demo_sp_1', name_zh: '[試用] 範例檢體 A', name_en: 'Sample Specimen A', category: '試用類別', description: '僅供介面功能測試', notes: '請於正式使用前清除或覆蓋', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_sp_2', name_zh: '[試用] 範例檢體 B', name_en: 'Sample Specimen B', category: '試用類別', description: '僅供介面功能測試', notes: '', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_sp_3', name_zh: '[試用] 範例檢體 C（無對應測試）', name_en: 'Sample Specimen C', category: '其他', description: '測試無對應項目', notes: '', status: 'pending', created_at: now, updated_at: now }
           ];
           const md = [
-            { id: 'demo_md_1', abbreviation: 'TEST-1', name_zh: '[試用] 範例培養基 1', name_en: 'Sample Medium 1', purpose: '功能測試用（非實際SOP）', notes: '', status: 'pending', created_at: now, updated_at: now },
-            { id: 'demo_md_2', abbreviation: 'TEST-2', name_zh: '[試用] 範例培養基 2', name_en: 'Sample Medium 2', purpose: '功能測試用（非實際SOP）', notes: '', status: 'pending', created_at: now, updated_at: now },
-            { id: 'demo_md_3', abbreviation: 'TEST-3', name_zh: '[試用] 範例培養基 3', name_en: 'Sample Medium 3', purpose: '功能測試用（非實際SOP）', notes: '', status: 'pending', created_at: now, updated_at: now }
+            { id: 'demo_md_1', abbreviation: 'TEST-1', name_zh: '[試用] 範例培養基 1', name_en: 'Sample Medium 1', purpose: '功能測試用', notes: '', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_md_2', abbreviation: 'TEST-2', name_zh: '[試用] 範例培養基 2', name_en: 'Sample Medium 2', purpose: '功能測試用', notes: '', status: 'pending', created_at: now, updated_at: now },
+            { id: 'demo_md_3', abbreviation: 'TEST-3', name_zh: '[試用] 範例培養基 3', name_en: 'Sample Medium 3', purpose: '功能測試用', notes: '', status: 'pending', created_at: now, updated_at: now }
           ];
           const rels = [
-            { id: 'demo_rel_1', specimen_id: 'demo_sp_1', media_id: 'demo_md_1', is_active: true, status: 'pending', notes: '測試備註：試用項目', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now },
-            { id: 'demo_rel_2', specimen_id: 'demo_sp_1', media_id: 'demo_md_2', is_active: true, status: 'pending', notes: '', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now },
-            { id: 'demo_rel_3', specimen_id: 'demo_sp_2', media_id: 'demo_md_2', is_active: true, status: 'pending', notes: '', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now },
-            { id: 'demo_rel_4', specimen_id: 'demo_sp_2', media_id: 'demo_md_3', is_active: true, status: 'pending', notes: '', source: '介面試用範例（非正式SOP）', created_at: now, updated_at: now }
+            { id: 'demo_rel_1', specimen_id: 'demo_sp_1', media_id: 'demo_md_1', is_active: true, status: 'pending', notes: '測試備註：試用項目', source: '介面試用範例', created_at: now, updated_at: now },
+            { id: 'demo_rel_2', specimen_id: 'demo_sp_1', media_id: 'demo_md_2', is_active: true, status: 'pending', notes: '', source: '介面試用範例', created_at: now, updated_at: now },
+            { id: 'demo_rel_3', specimen_id: 'demo_sp_2', media_id: 'demo_md_2', is_active: true, status: 'pending', notes: '', source: '介面試用範例', created_at: now, updated_at: now },
+            { id: 'demo_rel_4', specimen_id: 'demo_sp_2', media_id: 'demo_md_3', is_active: true, status: 'pending', notes: '', source: '介面試用範例', created_at: now, updated_at: now }
           ];
           for (const s of sp) await this.adapter.put('specimens', s);
           for (const m of md) await this.adapter.put('media', m);
@@ -980,22 +1064,13 @@
          4. 匯入與匯出引擎 (Excel / CSV / JSON)
          ====================================================================== */
       const IO = {
-        xlsxReady: false,
-
         loadXlsxCDN() {
-          if (global.XLSX) {
-            this.xlsxReady = true;
-            return;
-          }
+          if (global.XLSX) return;
           const script = document.createElement('script');
           script.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
           script.async = true;
           script.onload = () => {
-            this.xlsxReady = !!global.XLSX;
             if (State.activeTab === 'io') Views.renderPage();
-          };
-          script.onerror = () => {
-            this.xlsxReady = false;
           };
           document.head.appendChild(script);
         },
@@ -1017,9 +1092,8 @@
 
         exportExcelOrTemplate(isTemplate) {
           if (!global.XLSX) {
-            // 離線無 SheetJS 時提供 UTF-8 BOM CSV 備援
             const lines = isTemplate
-              ? ['檢體名稱＼培養基縮寫,培養基縮寫1,培養基縮寫2', '範例檢體名稱(請修改),★,', '範例檢體名稱2(空白代表無對應),,★?']
+              ? ['檢體名稱＼培養基縮寫,培養基縮寫1,培養基縮寫2', '範例檢體名稱(請修改),★,', '範例檢體名稱2(空白代表無對應),,?']
               : ['檢體中文,檢體英文,培養基縮寫,培養基中文,培養基英文,狀態,備註,來源'];
             if (!isTemplate) {
               Repo.relationships.forEach(r => {
@@ -1071,7 +1145,6 @@
                 };
               });
 
-          // 矩陣頁籤（方便對照紙本）
           const matrixAOA = isTemplate
             ? [
                 ['檢體名稱 ＼ 培養基縮寫', 'EX-M1', 'EX-M2'],
@@ -1107,18 +1180,15 @@
         async parseFile(file) {
           const ext = (file.name.split('.').pop() || '').toLowerCase();
           if (ext === 'json') {
-            const text = await file.text();
-            return this.parseJSON(text, file.name);
+            return this.parseJSON(await file.text(), file.name);
           }
           if (ext === 'csv') {
-            const text = await file.text();
-            return this.parseCSVMatrixOrList(text, file.name);
+            return this.parseCSVMatrixOrList(await file.text(), file.name);
           }
           if (ext === 'xlsx' || ext === 'xls') {
             if (!global.XLSX) {
               return {
-                filename: file.name,
-                format: 'excel',
+                filename: file.name, format: 'excel',
                 errors: ['目前為離線狀態且未載入 SheetJS，無法直接解析 .xlsx 檔。請改用 JSON / CSV 格式，或連網後重新整理頁面。'],
                 warnings: [], specimens: [], media: [], relationships: []
               };
@@ -1128,8 +1198,7 @@
             return this.parseWorkbook(wb, file.name);
           }
           return {
-            filename: file.name,
-            format: 'unknown',
+            filename: file.name, format: 'unknown',
             errors: ['不支援的檔案格式，請選擇 .xlsx、.csv 或 .json 檔案。'],
             warnings: [], specimens: [], media: [], relationships: []
           };
@@ -1138,9 +1207,7 @@
         parseJSON(text, filename) {
           const res = { filename, format: 'json', errors: [], warnings: [], specimens: [], media: [], relationships: [], canOverwrite: true };
           let data;
-          try {
-            data = JSON.parse(text);
-          } catch {
+          try { data = JSON.parse(text); } catch {
             res.errors.push('JSON 格式解析失敗，請確認檔案未損壞。');
             return res;
           }
@@ -1233,7 +1300,6 @@
           const relSheet = findSheet(['relationships', '對照關係']);
           const matSheet = findSheet(['matrix', '矩陣對照表', '對照表']);
 
-          // 若具備完整 3 頁籤則採結構化匯入
           if (spSheet && mdSheet) {
             const res = { filename, format: 'excel-structured', errors: [], warnings: [], specimens: [], media: [], relationships: [], canOverwrite: false };
             const spJson = global.XLSX.utils.sheet_to_json(wb.Sheets[spSheet], { defval: '' });
@@ -1243,7 +1309,6 @@
             const spByKey = new Map();
             const mdByKey = new Map();
 
-            // 先索引既有資料避免重複建立
             Repo.specimens.forEach(s => {
               if (s.name_zh) spByKey.set(Utils.norm(s.name_zh), s);
               if (s.name_en) spByKey.set(Utils.norm(s.name_en), s);
@@ -1338,7 +1403,6 @@
             return res;
           }
 
-          // 否則解析第一個工作表（或 Matrix 工作表）為矩陣表
           const targetName = matSheet || names[0];
           const aoa = global.XLSX.utils.sheet_to_json(wb.Sheets[targetName], { header: 1, defval: '' });
           return this.parseMatrixAOA(aoa, filename, `excel-matrix (${targetName})`);
@@ -1397,7 +1461,7 @@
 
             mediaCols.forEach(({ col, media }) => {
               const rawCell = String(row[col] == null ? '' : row[col]).trim();
-              if (!rawCell) return; // 嚴格遵守：空白欄位不視為存在對照關係
+              if (!rawCell) return;
               const lower = rawCell.toLowerCase();
               const isConfirmedMark = ['★', '1', 'y', 'yes', 'v', 'true', '✓', '✔', '☑', 'x', 'o'].includes(lower);
               const isPendingMark = ['?', '？', '★?', '?★'].includes(lower);
@@ -1427,30 +1491,28 @@
          ====================================================================== */
       const State = {
         activeTab: 'search',
-        // 查詢頁狀態
         query: '',
-        direction: 'sp2md',       // 'sp2md' | 'md2sp'
-        viewMode: 'cards',        // 'cards' | 'list'
-        listSelectedId: null,     // 雙向列表模式點選中的項目 ID
+        direction: 'sp2md',
+        viewMode: 'cards',
+        listSelectedId: null,
         crossOpen: false,
         crossSelectedIds: [],
         showInactive: false,
-        // 矩陣頁狀態
-        matrixEditMode: false,
+        // 矩陣頁狀態：'view' (瀏覽★) | 'confirm' (快速點選確認★?⇄★) | 'edit' (勾選對應☑)
+        matrixMode: 'view',
         matrixDefaultStatus: 'pending',
         matrixFilterSp: '',
         matrixFilterMd: '',
         matrixFilterStatus: 'all',
         // 維護頁狀態
-        manageSubTab: 'specimens', // 'specimens' | 'media'
+        manageSubTab: 'specimens',
         manageQuery: '',
         manageCategory: '',
-        // 匯入預覽暫存
         importPreview: null
       };
 
       /* ======================================================================
-         6. 視圖渲染器 (Views) —— 僅局部更新清單區，不破壞搜尋框游標
+         6. 視圖渲染器 (Views)
          ====================================================================== */
       const Views = {
         updateHeaderStats() {
@@ -1473,7 +1535,6 @@
           else if (State.activeTab === 'manage') main.innerHTML = this.managePageHTML();
           else if (State.activeTab === 'io') main.innerHTML = this.ioPageHTML();
 
-          // 初次渲染後填入手動局部區域
           if (State.activeTab === 'search') this.updateSearchResults();
           else if (State.activeTab === 'matrix') this.updateMatrixTable();
           else if (State.activeTab === 'manage') this.updateManageTable();
@@ -1488,7 +1549,7 @@
           return `
             ${hasTrial ? `
               <div class="card notice-warn row-between" style="padding:12px 16px;">
-                <span>目前包含<strong>「介面試用範例」</strong>（非正式臨床 SOP 資料，已標記為待確認）。</span>
+                <span>目前包含<strong>「介面試用範例」</strong>（點擊任一「待確認」標籤即可直接設為「已確認」）。</span>
                 <button class="btn btn-sm" data-act="clear-trial">一鍵清除試用資料</button>
               </div>
             ` : ''}
@@ -1496,13 +1557,11 @@
             ${isEmpty ? `
               <div class="card">
                 <h2 class="section-title">歡迎使用 檢體 × 培養基快速對照系統</h2>
-                <p class="muted" style="margin-top:0;">
-                  目前資料庫為空白（系統不自行填入未確認的網路資料，以確保符合您的紙本作業標準）。您可以選擇：
-                </p>
+                <p class="muted" style="margin-top:0;">目前資料庫為空白，您可以直接開始建檔、匯入檔案，或先載入試用範例體驗查詢：</p>
                 <div class="row-gap">
                   <button class="btn btn-primary" data-act="goto-tab" data-val="manage">+ 新增檢體 / 培養基</button>
                   <button class="btn" data-act="goto-tab" data-val="io">⇅ 匯入 Excel / JSON 或下載建檔範本</button>
-                  <button class="btn" data-act="load-trial">載入介面試用範例（先體驗查詢功能）</button>
+                  <button class="btn" data-act="load-trial">載入介面試用範例</button>
                 </div>
               </div>
             ` : ''}
@@ -1584,7 +1643,6 @@
             return;
           }
 
-          // 若正在使用多項交叉對照且有選取項目
           if (State.crossOpen && State.crossSelectedIds.length > 0) {
             area.innerHTML = this.crossResultHTML();
             return;
@@ -1604,7 +1662,6 @@
             .map(id => isSp ? Repo.getSpecimenById(id) : Repo.getMediaById(id))
             .filter(Boolean);
 
-          // 計算被對應項目的出現次數（聯集 & 共同交集）
           const counterMap = new Map();
           selected.forEach(item => {
             const links = isSp
@@ -1629,7 +1686,7 @@
                       <tr>
                         <th>${isSp ? '對應培養基' : '對應檢體'}</th>
                         <th>符合數</th>
-                        <th>對應明細</th>
+                        <th>對應明細（點擊標籤可切換確認）</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1646,9 +1703,15 @@
                             <td><span class="badge badge-confirmed">${matchedSources.length} / ${selected.length}</span></td>
                             <td>
                               ${matchedSources.map(({ item, rel }) => `
-                                <span class="badge ${Utils.statusInfo(rel.status).cls}" style="margin:2px;">
-                                  ${Utils.esc(isSp ? (item.name_zh || item.name_en) : (item.abbreviation || item.name_zh))}
-                                </span>
+                                <button type="button"
+                                  class="badge ${Utils.statusInfo(rel.status).cls} status-toggle"
+                                  style="margin:2px;"
+                                  data-act="toggle-rel-status"
+                                  data-sp="${Utils.esc(rel.specimen_id)}"
+                                  data-md="${Utils.esc(rel.media_id)}"
+                                  title="點擊切換確認狀態">
+                                  ${Utils.esc(isSp ? (item.name_zh || item.name_en) : (item.abbreviation || item.name_zh))} (${rel.status === 'pending' ? '待確認' : '✓'})
+                                </button>
                               `).join('')}
                             </td>
                           </tr>
@@ -1673,7 +1736,6 @@
           });
 
           if (list.length === 0) {
-            // 若在另一方向找得到，給貼心切換提示
             const otherList = (isSp ? Repo.media : Repo.specimens).filter(item => {
               if (!State.showInactive && item.status === 'inactive') return false;
               return Utils.fuzzyMatch(State.query, isSp
@@ -1696,7 +1758,6 @@
             `;
           }
 
-          // 分組：有對應 vs 無對應
           const withMatch = [];
           const withoutMatch = [];
           list.forEach(item => {
@@ -1712,6 +1773,11 @@
               ? (item.name_zh || item.name_en)
               : `${item.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(item.abbreviation)}</span> ` : ''}${Utils.esc(item.name_zh || item.name_en)}`;
             const sub = [item.name_en, isSp ? item.category : item.purpose].filter(Boolean).join(' · ');
+            const itemStatusBtn = Utils.clickableStatus(
+              item.status,
+              isSp ? 'toggle-sp-status' : 'toggle-md-status',
+              `data-id="${Utils.esc(item.id)}"`
+            );
 
             return `
               <article class="result-card ${hasMatch ? '' : 'no-match'}">
@@ -1720,7 +1786,7 @@
                     <h3 class="result-title">${isSp ? Utils.esc(title) : title}</h3>
                     ${sub ? `<div class="result-sub">${Utils.esc(sub)}</div>` : ''}
                   </div>
-                  ${Utils.statusBadge(item.status)}
+                  ${itemStatusBtn}
                 </div>
 
                 ${item.notes ? `<div class="muted">備註：${Utils.esc(item.notes)}</div>` : ''}
@@ -1732,9 +1798,14 @@
                       const label = isSp
                         ? `${target.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(target.abbreviation)}</span> ` : ''}<strong>${Utils.esc(target.name_zh || target.name_en)}</strong>`
                         : `<strong>${Utils.esc(target.name_zh || target.name_en)}</strong>`;
+                      const relBtn = Utils.clickableStatus(
+                        rel.status,
+                        'toggle-rel-status',
+                        `data-sp="${Utils.esc(rel.specimen_id)}" data-md="${Utils.esc(rel.media_id)}"`
+                      );
                       return `
                         <div class="media-item-row clickable-item"
-                             title="點擊切換查看此項目完整對照"
+                             title="點擊項目反查，或點擊右側狀態標籤直接確認"
                              data-act="jump-item"
                              data-dir="${isSp ? 'md2sp' : 'sp2md'}"
                              data-id="${Utils.esc(target.id)}">
@@ -1743,19 +1814,19 @@
                             ${target.name_en && target.name_zh ? `<div class="muted">${Utils.esc(target.name_en)}</div>` : ''}
                             ${rel.notes ? `<div class="muted">對照備註：${Utils.esc(rel.notes)}</div>` : ''}
                           </div>
-                          ${Utils.statusBadge(rel.status)}
+                          ${relBtn}
                         </div>
                       `;
                     }).join('')}
                   </div>
-                ` : `<div class="muted" style="padding:6px 0;">尚無對應${isSp ? '培養基' : '檢體'}（空白未標記）</div>`}
+                ` : `<div class="muted" style="padding:6px 0;">尚無對應${isSp ? '培養基' : '檢體'}</div>`}
               </article>
             `;
           };
 
           return `
             ${withMatch.length ? `
-              <div class="muted" style="margin-bottom:8px;">有對應關係（${withMatch.length} 筆）</div>
+              <div class="muted" style="margin-bottom:8px;">有對應關係（${withMatch.length} 筆）— 點擊任意狀態標籤可直接「待確認 ⇄ 已確認」</div>
               <div class="cards-grid" style="margin-bottom:18px;">
                 ${withMatch.map(x => renderCard(x, true)).join('')}
               </div>
@@ -1795,22 +1866,27 @@
                     <div class="muted">${Utils.esc(item.name_en || '')} ${item.category ? `· ${Utils.esc(item.category)}` : ''} ${item.purpose ? `· ${Utils.esc(item.purpose)}` : ''}</div>
                     ${item.notes ? `<div class="muted" style="margin-top:4px;">備註：${Utils.esc(item.notes)}</div>` : ''}
                   </div>
-                  ${Utils.statusBadge(item.status)}
+                  ${Utils.clickableStatus(item.status, isSp ? 'toggle-sp-status' : 'toggle-md-status', `data-id="${Utils.esc(item.id)}"`)}
                 </div>
-                <h3 class="section-title">對應之${isSp ? '培養基' : '檢體'}（${links.length} 筆，點擊項目可直接反查）</h3>
+                <h3 class="section-title">對應之${isSp ? '培養基' : '檢體'}（${links.length} 筆）</h3>
                 ${links.length === 0 ? '<div class="notice-box">目前無對應項目。</div>' : `
                   <div class="list-grid">
                     ${links.map(({ rel, media, specimen }) => {
                       const target = isSp ? media : specimen;
+                      const relBtn = Utils.clickableStatus(
+                        rel.status,
+                        'toggle-rel-status',
+                        `data-sp="${Utils.esc(rel.specimen_id)}" data-md="${Utils.esc(rel.media_id)}"`
+                      );
                       return `
-                        <button type="button" class="list-item-btn" data-act="jump-item" data-dir="${isSp ? 'md2sp' : 'sp2md'}" data-id="${Utils.esc(target.id)}">
+                        <div class="list-item-btn" data-act="jump-item" data-dir="${isSp ? 'md2sp' : 'sp2md'}" data-id="${Utils.esc(target.id)}">
                           <div class="row-between">
                             <strong>${!isSp ? '' : (target.abbreviation ? `<span class="badge badge-abbr">${Utils.esc(target.abbreviation)}</span> ` : '')}${Utils.esc(target.name_zh || target.name_en)}</strong>
-                            ${Utils.statusBadge(rel.status)}
+                            ${relBtn}
                           </div>
                           ${target.name_en ? `<div class="muted">${Utils.esc(target.name_en)}</div>` : ''}
                           ${rel.notes ? `<div class="muted">備註：${Utils.esc(rel.notes)}</div>` : ''}
-                        </button>
+                        </div>
                       `;
                     }).join('')}
                   </div>
@@ -1850,30 +1926,27 @@
           `;
         },
 
-        /* ---------- 分頁 2：矩陣對照表（瀏覽★ + 勾選編輯☑） ---------- */
+        /* ---------- 分頁 2：矩陣對照表（瀏覽★ / 快速確認 / 勾選編輯☑） ---------- */
         matrixPageHTML() {
           return `
             <div class="card">
               <div class="row-between" style="margin-bottom:10px;">
                 <div class="row-gap">
                   <div class="seg" role="tablist">
-                    <button class="seg-btn ${!State.matrixEditMode ? 'active' : ''}" data-act="matrix-mode" data-val="view" type="button">瀏覽模式 (★)</button>
-                    <button class="seg-btn ${State.matrixEditMode ? 'active' : ''}" data-act="matrix-mode" data-val="edit" type="button">勾選編輯模式 (☑)</button>
+                    <button class="seg-btn ${State.matrixMode === 'view' ? 'active' : ''}" data-act="matrix-mode" data-val="view" type="button">瀏覽明細 (★)</button>
+                    <button class="seg-btn ${State.matrixMode === 'confirm' ? 'active' : ''}" data-act="matrix-mode" data-val="confirm" type="button">快速確認 (★? ⇄ ★)</button>
+                    <button class="seg-btn ${State.matrixMode === 'edit' ? 'active' : ''}" data-act="matrix-mode" data-val="edit" type="button">勾選對應 (☑)</button>
                   </div>
-                  ${State.matrixEditMode ? `
-                    <span class="muted">新增勾選預設為：</span>
+                  ${State.matrixMode === 'edit' ? `
+                    <span class="muted">新增預設：</span>
                     <select id="matrix-default-status" class="select" style="padding:4px 8px;">
                       <option value="pending" ${State.matrixDefaultStatus === 'pending' ? 'selected' : ''}>待確認</option>
                       <option value="confirmed" ${State.matrixDefaultStatus === 'confirmed' ? 'selected' : ''}>已確認</option>
                     </select>
-                  ` : `
-                    <span class="muted">提示：點擊格內 ★ 可編輯備註／來源與確認狀態</span>
-                  `}
+                  ` : ''}
+                  ${State.matrixMode === 'confirm' ? `<span class="muted">直接點選格內 <strong>★?</strong> 即可一鍵改為 <strong>★ 已確認</strong></span>` : ''}
                 </div>
-                <div class="row-gap">
-                  <span class="badge badge-confirmed">★ 已確認</span>
-                  <span class="badge badge-pending">★? 待確認</span>
-                </div>
+                <div id="matrix-batch-area" class="row-gap"></div>
               </div>
 
               <div class="row-gap" style="margin-bottom:12px;">
@@ -1891,12 +1964,38 @@
           `;
         },
 
-        updateMatrixTable() {
-          const wrap = document.getElementById('matrix-table-wrap');
-          if (!wrap) return;
-
+        getFilteredMatrixData() {
           const specimens = Repo.specimens.filter(s => s.status !== 'inactive' && Utils.fuzzyMatch(State.matrixFilterSp, [s.name_zh, s.name_en, s.category]));
           const media = Repo.media.filter(m => m.status !== 'inactive' && Utils.fuzzyMatch(State.matrixFilterMd, [m.abbreviation, m.name_zh, m.name_en]));
+          const pendingRels = [];
+          specimens.forEach(s => {
+            media.forEach(m => {
+              const rel = Repo.getRelationship(s.id, m.id);
+              if (rel && rel.is_active !== false && rel.status === 'pending') pendingRels.push(rel);
+            });
+          });
+          return { specimens, media, pendingRels };
+        },
+
+        updateMatrixTable() {
+          const wrap = document.getElementById('matrix-table-wrap');
+          const batchArea = document.getElementById('matrix-batch-area');
+          if (!wrap) return;
+
+          // 保存原本捲動位置，避免點選確認後畫面跳回頂端
+          const prevBox = wrap.querySelector('.matrix-wrap');
+          const prevTop = prevBox ? prevBox.scrollTop : 0;
+          const prevLeft = prevBox ? prevBox.scrollLeft : 0;
+
+          const { specimens, media, pendingRels } = this.getFilteredMatrixData();
+
+          if (batchArea) {
+            batchArea.innerHTML = `
+              ${pendingRels.length > 0 ? `<button class="btn btn-sm btn-confirm" data-act="matrix-confirm-all" type="button">✓ 全部設為已確認 (${pendingRels.length})</button>` : ''}
+              <span class="badge badge-confirmed">★ 已確認</span>
+              <span class="badge badge-pending">★? 待確認</span>
+            `;
+          }
 
           if (!Repo.specimens.length || !Repo.media.length) {
             wrap.innerHTML = `<div class="notice-box">請先在「檢體 / 培養基」或「匯入匯出」建立至少一筆檢體與一筆培養基，即可顯示矩陣對照表。</div>`;
@@ -1933,7 +2032,7 @@
                         const isActive = rel && rel.is_active !== false && rel.status !== 'inactive';
                         const visibleByStatus = State.matrixFilterStatus === 'all' || (isActive && rel.status === State.matrixFilterStatus);
 
-                        if (State.matrixEditMode) {
+                        if (State.matrixMode === 'edit') {
                           return `
                             <td>
                               <input type="checkbox"
@@ -1942,7 +2041,18 @@
                                 data-md="${Utils.esc(m.id)}"
                                 ${isActive ? 'checked' : ''}
                                 title="${Utils.esc((s.name_zh || s.name_en) + ' × ' + (m.abbreviation || m.name_zh))}">
-                              ${isActive ? `<div style="font-size:11px;cursor:pointer;color:var(--primary);" data-act="edit-rel" data-sp="${Utils.esc(s.id)}" data-md="${Utils.esc(m.id)}">${rel.status === 'pending' ? '待確認' : '詳細'}</div>` : ''}
+                              ${isActive ? `
+                                <div style="margin-top:3px;">
+                                  <button type="button"
+                                    class="badge ${rel.status === 'pending' ? 'badge-pending' : 'badge-confirmed'} status-toggle"
+                                    style="font-size:11px;padding:1px 6px;"
+                                    data-act="matrix-quick-confirm"
+                                    data-sp="${Utils.esc(s.id)}"
+                                    data-md="${Utils.esc(m.id)}">
+                                    ${rel.status === 'pending' ? '待確認' : '✓'}
+                                  </button>
+                                </div>
+                              ` : ''}
                             </td>
                           `;
                         }
@@ -1951,12 +2061,17 @@
                           return `<td class="muted" style="cursor:pointer;" data-act="edit-rel" data-sp="${Utils.esc(s.id)}" data-md="${Utils.esc(m.id)}" title="點擊建立或查看">—</td>`;
                         }
                         const isPending = rel.status === 'pending';
+                        const cellAct = State.matrixMode === 'confirm' ? 'matrix-quick-confirm' : 'edit-rel';
+                        const cellTitle = State.matrixMode === 'confirm'
+                          ? (isPending ? '點擊一鍵設為「已確認」' : '點擊切回「待確認」')
+                          : ((isPending ? '[待確認] ' : '[已確認] ') + (rel.notes || '點擊編輯備註/狀態'));
+
                         return `
                           <td class="${isPending ? 'matrix-cell-pending' : 'matrix-cell-active'}"
-                              data-act="edit-rel"
+                              data-act="${cellAct}"
                               data-sp="${Utils.esc(s.id)}"
                               data-md="${Utils.esc(m.id)}"
-                              title="${Utils.esc((isPending ? '[待確認] ' : '[已確認] ') + (rel.notes || '點擊編輯備註/狀態'))}">
+                              title="${Utils.esc(cellTitle)}">
                             ${isPending ? '★?' : '★'}
                           </td>
                         `;
@@ -1967,6 +2082,12 @@
               </table>
             </div>
           `;
+
+          const nextBox = wrap.querySelector('.matrix-wrap');
+          if (nextBox) {
+            nextBox.scrollTop = prevTop;
+            nextBox.scrollLeft = prevLeft;
+          }
         },
 
         /* ---------- 分頁 3：檢體與培養基管理 ---------- */
@@ -1981,9 +2102,12 @@
                   <button class="seg-btn ${isSp ? 'active' : ''}" data-act="manage-tab" data-val="specimens" type="button">檢體清單 (${Repo.specimens.length})</button>
                   <button class="seg-btn ${!isSp ? 'active' : ''}" data-act="manage-tab" data-val="media" type="button">培養基清單 (${Repo.media.length})</button>
                 </div>
-                <button class="btn btn-primary" data-act="${isSp ? 'new-sp' : 'new-md'}" type="button">
-                  + 新增${isSp ? '檢體' : '培養基'}
-                </button>
+                <div class="row-gap">
+                  <span id="manage-batch-area"></span>
+                  <button class="btn btn-primary" data-act="${isSp ? 'new-sp' : 'new-md'}" type="button">
+                    + 新增${isSp ? '檢體' : '培養基'}
+                  </button>
+                </div>
               </div>
 
               <div class="row-gap" style="margin-bottom:12px;">
@@ -2001,20 +2125,38 @@
           `;
         },
 
-        updateManageTable() {
-          const wrap = document.getElementById('manage-table-wrap');
-          if (!wrap) return;
+        getFilteredManageRows() {
           const isSp = State.manageSubTab === 'specimens';
-
           if (isSp) {
-            const rows = Repo.specimens.filter(s => {
+            return Repo.specimens.filter(s => {
               if (State.manageCategory && s.category !== State.manageCategory) return false;
               return Utils.fuzzyMatch(State.manageQuery, [s.name_zh, s.name_en, s.category, s.notes]);
             });
-            if (!rows.length) {
-              wrap.innerHTML = `<div class="notice-box">目前沒有符合的檢體資料，請點右上角「+ 新增檢體」。</div>`;
-              return;
-            }
+          }
+          return Repo.media.filter(m => Utils.fuzzyMatch(State.manageQuery, [m.abbreviation, m.name_zh, m.name_en, m.purpose, m.notes]));
+        },
+
+        updateManageTable() {
+          const wrap = document.getElementById('manage-table-wrap');
+          const batchArea = document.getElementById('manage-batch-area');
+          if (!wrap) return;
+
+          const isSp = State.manageSubTab === 'specimens';
+          const rows = this.getFilteredManageRows();
+          const pendingRows = rows.filter(r => r.status === 'pending');
+
+          if (batchArea) {
+            batchArea.innerHTML = pendingRows.length > 0
+              ? `<button class="btn btn-confirm" data-act="manage-confirm-all" type="button">✓ 全部設為已確認 (${pendingRows.length})</button>`
+              : '';
+          }
+
+          if (!rows.length) {
+            wrap.innerHTML = `<div class="notice-box">目前沒有符合的${isSp ? '檢體' : '培養基'}資料，請點右上角「+ 新增${isSp ? '檢體' : '培養基'}」。</div>`;
+            return;
+          }
+
+          if (isSp) {
             wrap.innerHTML = `
               <div class="table-wrap">
                 <table class="data-table">
@@ -2023,7 +2165,7 @@
                       <th>檢體名稱（中 / 英）</th>
                       <th>分類</th>
                       <th>備註</th>
-                      <th>狀態</th>
+                      <th>狀態（點擊切換）</th>
                       <th>操作</th>
                     </tr>
                   </thead>
@@ -2036,8 +2178,9 @@
                         </td>
                         <td>${Utils.esc(s.category || '—')}</td>
                         <td class="muted">${Utils.esc(s.notes || s.description || '—')}</td>
-                        <td>${Utils.statusBadge(s.status)}</td>
+                        <td>${Utils.clickableStatus(s.status, 'toggle-sp-status', `data-id="${Utils.esc(s.id)}"`)}</td>
                         <td style="white-space:nowrap;">
+                          ${s.status === 'pending' ? `<button class="btn btn-sm btn-confirm" data-act="toggle-sp-status" data-id="${Utils.esc(s.id)}" type="button">✓ 確認</button>` : ''}
                           <button class="btn btn-sm" data-act="edit-sp" data-id="${Utils.esc(s.id)}" type="button">編輯</button>
                           <button class="btn btn-sm btn-danger" data-act="del-sp" data-id="${Utils.esc(s.id)}" type="button">刪除</button>
                         </td>
@@ -2048,11 +2191,6 @@
               </div>
             `;
           } else {
-            const rows = Repo.media.filter(m => Utils.fuzzyMatch(State.manageQuery, [m.abbreviation, m.name_zh, m.name_en, m.purpose, m.notes]));
-            if (!rows.length) {
-              wrap.innerHTML = `<div class="notice-box">目前沒有符合的培養基資料，請點右上角「+ 新增培養基」。</div>`;
-              return;
-            }
             wrap.innerHTML = `
               <div class="table-wrap">
                 <table class="data-table">
@@ -2061,7 +2199,7 @@
                       <th>縮寫</th>
                       <th>培養基名稱（中 / 英）</th>
                       <th>用途 / 備註</th>
-                      <th>狀態</th>
+                      <th>狀態（點擊切換）</th>
                       <th>操作</th>
                     </tr>
                   </thead>
@@ -2074,8 +2212,9 @@
                           ${m.name_en ? `<div class="muted">${Utils.esc(m.name_en)}</div>` : ''}
                         </td>
                         <td class="muted">${Utils.esc([m.purpose, m.notes].filter(Boolean).join('；') || '—')}</td>
-                        <td>${Utils.statusBadge(m.status)}</td>
+                        <td>${Utils.clickableStatus(m.status, 'toggle-md-status', `data-id="${Utils.esc(m.id)}"`)}</td>
                         <td style="white-space:nowrap;">
+                          ${m.status === 'pending' ? `<button class="btn btn-sm btn-confirm" data-act="toggle-md-status" data-id="${Utils.esc(m.id)}" type="button">✓ 確認</button>` : ''}
                           <button class="btn btn-sm" data-act="edit-md" data-id="${Utils.esc(m.id)}" type="button">編輯</button>
                           <button class="btn btn-sm btn-danger" data-act="del-md" data-id="${Utils.esc(m.id)}" type="button">刪除</button>
                         </td>
@@ -2204,7 +2343,7 @@
               <input type="hidden" name="id" value="${Utils.esc(s.id || '')}">
               <div class="form-group">
                 <label class="form-label">中文名稱 *</label>
-                <input class="input form-control" name="name_zh" value="${Utils.esc(s.name_zh || '')}" placeholder="例如：血液（請依紙本文件填寫）">
+                <input class="input form-control" name="name_zh" value="${Utils.esc(s.name_zh || '')}" placeholder="例如：血液">
               </div>
               <div class="form-group">
                 <label class="form-label">英文名稱</label>
@@ -2252,7 +2391,7 @@
                 <input class="input form-control" name="name_en" value="${Utils.esc(m.name_en || '')}">
               </div>
               <div class="form-group">
-                <label class="form-label">臨床用途（僅於有可靠來源時填寫）</label>
+                <label class="form-label">臨床用途（選填）</label>
                 <input class="input form-control" name="purpose" value="${Utils.esc(m.purpose || '')}">
               </div>
               <div class="form-group">
@@ -2321,7 +2460,6 @@
          ====================================================================== */
       const App = {
         bindEvents() {
-          // 頂部導覽切換
           document.querySelectorAll('.nav-tab').forEach(btn => {
             btn.addEventListener('click', () => {
               State.activeTab = btn.getAttribute('data-tab');
@@ -2331,7 +2469,6 @@
 
           const main = document.getElementById('app-main');
 
-          // 點擊事件委派
           main.addEventListener('click', async (e) => {
             const target = e.target.closest('[data-act]');
             if (!target) return;
@@ -2339,6 +2476,61 @@
             const val = target.getAttribute('data-val');
             const id = target.getAttribute('data-id');
 
+            // --- 一鍵切換「待確認 ⇄ 已確認」 ---
+            if (act === 'toggle-sp-status') {
+              const updated = await Repo.toggleSpecimenStatus(id);
+              if (updated) Utils.toast(`檢體狀態已更新為「${Utils.statusInfo(updated.status).label}」`);
+              Views.updateHeaderStats();
+              if (State.activeTab === 'search') Views.updateSearchResults();
+              else if (State.activeTab === 'manage') Views.updateManageTable();
+              return;
+            }
+            if (act === 'toggle-md-status') {
+              const updated = await Repo.toggleMediaStatus(id);
+              if (updated) Utils.toast(`培養基狀態已更新為「${Utils.statusInfo(updated.status).label}」`);
+              Views.updateHeaderStats();
+              if (State.activeTab === 'search') Views.updateSearchResults();
+              else if (State.activeTab === 'manage') Views.updateManageTable();
+              return;
+            }
+            if (act === 'toggle-rel-status') {
+              const updated = await Repo.toggleRelationshipStatus(target.getAttribute('data-sp'), target.getAttribute('data-md'));
+              if (updated) Utils.toast(`對照狀態已更新為「${Utils.statusInfo(updated.status).label}」`);
+              Views.updateHeaderStats();
+              if (State.activeTab === 'search') Views.updateSearchResults();
+              return;
+            }
+            if (act === 'matrix-quick-confirm') {
+              const updated = await Repo.toggleRelationshipStatus(target.getAttribute('data-sp'), target.getAttribute('data-md'));
+              if (updated) Utils.toast(`對照關係已改為「${Utils.statusInfo(updated.status).label}」`);
+              Views.updateHeaderStats();
+              Views.updateMatrixTable();
+              return;
+            }
+            if (act === 'matrix-confirm-all') {
+              const { pendingRels } = Views.getFilteredMatrixData();
+              if (pendingRels.length && global.confirm(`確定將目前顯示的 ${pendingRels.length} 筆待確認對照關係全部設為「已確認」？`)) {
+                const count = await Repo.confirmRelationships(pendingRels);
+                Utils.toast(`已將 ${count} 筆對照關係設為「已確認」`);
+                Views.updateHeaderStats();
+                Views.updateMatrixTable();
+              }
+              return;
+            }
+            if (act === 'manage-confirm-all') {
+              const rows = Views.getFilteredManageRows().filter(r => r.status === 'pending');
+              const isSp = State.manageSubTab === 'specimens';
+              if (rows.length && global.confirm(`確定將目前清單中的 ${rows.length} 筆待確認${isSp ? '檢體' : '培養基'}全部設為「已確認」？`)) {
+                const ids = rows.map(r => r.id);
+                const count = isSp ? await Repo.confirmSpecimens(ids) : await Repo.confirmMediaList(ids);
+                Utils.toast(`已將 ${count} 筆${isSp ? '檢體' : '培養基'}設為「已確認」`);
+                Views.updateHeaderStats();
+                Views.updateManageTable();
+              }
+              return;
+            }
+
+            // --- 其餘導覽與操作 ---
             if (act === 'goto-tab') {
               State.activeTab = val;
               Views.renderPage();
@@ -2383,7 +2575,7 @@
               Utils.toast('已清除試用範例資料');
               Views.renderPage();
             } else if (act === 'matrix-mode') {
-              State.matrixEditMode = (val === 'edit');
+              State.matrixMode = val;
               Views.renderPage();
             } else if (act === 'edit-rel') {
               Modals.openRelationship(target.getAttribute('data-sp'), target.getAttribute('data-md'));
@@ -2444,7 +2636,6 @@
             }
           });
 
-          // 即時搜尋輸入（僅更新局部結果區，保留游標與中文輸入法組字狀態）
           main.addEventListener('input', (e) => {
             const el = e.target;
             if (el.id === 'main-search-input') {
@@ -2462,7 +2653,6 @@
             }
           });
 
-          // 勾選框與下拉選單變更
           main.addEventListener('change', async (e) => {
             const el = e.target;
             if (el.id === 'chk-show-inactive') {
@@ -2501,7 +2691,6 @@
             }
           });
 
-          // 彈窗互動與表單送出
           const modalBackdrop = document.getElementById('modal-backdrop');
           modalBackdrop.addEventListener('click', async (e) => {
             if (e.target === modalBackdrop || e.target.closest('[data-act="close-modal"]')) {
@@ -2555,7 +2744,6 @@
             }
           });
 
-          // 快捷鍵：按 / 聚焦搜尋框，按 Esc 關閉彈窗
           document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && !modalBackdrop.hidden) {
               Modals.close();
